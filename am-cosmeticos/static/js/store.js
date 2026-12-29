@@ -203,16 +203,23 @@ function bindControls() {
   });
 
   let searchTimer;
-  document.getElementById("globalSearch").addEventListener("input", (e) => {
+  const onSearchInput = (e) => {
+    const val = e.target.value;
+    const gs = document.getElementById("globalSearch");
+    const ms = document.getElementById("mobileSearch");
+    if (gs && gs !== e.target) gs.value = val;
+    if (ms && ms !== e.target) ms.value = val;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-      state.filters.q = e.target.value.trim();
+      state.filters.q = val.trim();
       fetchFilteredProducts();
       if (state.filters.q.length > 1) {
         document.getElementById("catalogo").scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }, 240);
-  });
+  };
+  document.getElementById("globalSearch").addEventListener("input", onSearchInput);
+  document.getElementById("mobileSearch")?.addEventListener("input", onSearchInput);
 
   document.getElementById("newsletterForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -319,6 +326,8 @@ function renderProducts() {
 function resetFilters() {
   state.filters = { q: "", category: "Todos", family: "Todas", maxPrice: "", sort: "bestsellers" };
   document.getElementById("globalSearch").value = "";
+  const ms = document.getElementById("mobileSearch");
+  if (ms) ms.value = "";
   document.getElementById("familyFilter").value = "Todas";
   document.getElementById("priceFilter").value = "";
   document.getElementById("sortFilter").value = "bestsellers";
@@ -413,10 +422,10 @@ async function openProductDetail(productId) {
     ${related.length ? `
       <div style="margin-top:28px; padding-top:22px; border-top:1px solid var(--border);">
         <h4 style="font-family:var(--font-serif); font-size:1.4rem; margin:0 0 14px;">Combine &amp; Potencialize a Fixação</h4>
-        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px;">
+        <div class="related-grid">
           ${related.map((r) => `
-            <div style="border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; align-items:center; gap:10px; background:var(--bg-ivory);">
-              <img src="${esc(r.image_url)}" alt="${esc(r.name)}" style="width:58px; height:58px; border-radius:10px; object-fit:cover; cursor:pointer;" onclick="openProductDetail(${r.id})" />
+            <div style="border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; align-items:center; gap:10px; background:var(--bg-ivory); min-width:0;">
+              <img src="${esc(r.image_url)}" alt="${esc(r.name)}" style="width:58px; height:58px; border-radius:10px; object-fit:cover; cursor:pointer; flex-shrink:0;" onclick="openProductDetail(${r.id})" />
               <div style="flex:1; min-width:0;">
                 <div style="font-size:0.8rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(r.name)}</div>
                 <div style="font-size:0.82rem; font-weight:700; color:var(--rose-dark);">${fmtBRL(r.price)}</div>
@@ -438,14 +447,14 @@ async function openProductDetail(productId) {
             <p style="margin:6px 0 0; font-size:0.84rem; color:var(--ink-soft);">${esc(r.comment)}</p>
           </div>`).join("") : `<p style="font-size:0.84rem; color:var(--ink-muted);">Seja a primeira a avaliar esta fragrância!</p>`}
       </div>
-      <form onsubmit="submitReview(event, ${p.id})" style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+      <form onsubmit="submitReview(event, ${p.id})" class="review-form-grid">
         <input type="text" id="revName" placeholder="Seu nome" required style="padding:9px 14px; border-radius:10px; border:1px solid var(--border-strong); font-size:0.84rem;" />
         <select id="revRating" style="padding:9px 12px; border-radius:10px; border:1px solid var(--border-strong); font-size:0.84rem;">
           <option value="5">★★★★★ (5)</option>
           <option value="4">★★★★☆ (4)</option>
           <option value="3">★★★☆☆ (3)</option>
         </select>
-        <input type="text" id="revComment" placeholder="Conte o que achou do cheiro e da fixação..." required style="grid-column:span 2; padding:9px 14px; border-radius:10px; border:1px solid var(--border-strong); font-size:0.84rem;" />
+        <input type="text" id="revComment" placeholder="Conte o que achou do cheiro e da fixação..." required class="review-comment-input" style="padding:9px 14px; border-radius:10px; border:1px solid var(--border-strong); font-size:0.84rem;" />
         <button type="submit" class="btn btn-outline btn-sm" style="width:fit-content;">Enviar Avaliação</button>
       </form>
     </div>`;
@@ -1334,7 +1343,16 @@ function closeModal(id) {
   }
 }
 
+function toggleMobileMenu() {
+  document.getElementById("mobileNavDrawer")?.classList.toggle("open");
+}
+
+function closeMobileMenu() {
+  document.getElementById("mobileNavDrawer")?.classList.remove("open");
+}
+
 function closeAllOverlays() {
+  closeMobileMenu();
   document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open"));
   document.getElementById("cartDrawer").classList.remove("open");
   document.getElementById("overlay").classList.remove("open");
