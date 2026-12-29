@@ -191,6 +191,24 @@ def init_db():
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS flash_sales (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            badge_text TEXT DEFAULT 'Relâmpago da Meia-Noite',
+            discount_percent REAL NOT NULL DEFAULT 15,
+            schedule_mode TEXT NOT NULL DEFAULT 'daily_midnight',
+            daily_start_time TEXT DEFAULT '00:00',
+            daily_end_time TEXT DEFAULT '06:00',
+            start_at TEXT DEFAULT '',
+            end_at TEXT DEFAULT '',
+            apply_scope TEXT NOT NULL DEFAULT 'all',
+            target_category TEXT DEFAULT '',
+            target_product_ids TEXT DEFAULT '',
+            active INTEGER NOT NULL DEFAULT 1,
+            show_countdown_before INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
         """
     )
 
@@ -711,6 +729,36 @@ def seed_initial_data(conn: sqlite3.Connection):
                 ("Camila Ferreira", "camila.ferreira@exemplo.com", "11987654321", ts),
                 ("Amanda Oliveira", "amanda.oliveira@exemplo.com", "11977665544", ts),
             ],
+        )
+
+    # 9. Default Midnight Flash Sale Schedule (00:00 -> 06:00 Horário de Brasília)
+    cur.execute("SELECT COUNT(*) FROM flash_sales")
+    if cur.fetchone()[0] == 0:
+        cur.execute(
+            """
+            INSERT INTO flash_sales (
+                name, badge_text, discount_percent, schedule_mode,
+                daily_start_time, daily_end_time, start_at, end_at,
+                apply_scope, target_category, target_product_ids,
+                active, show_countdown_before, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "Relâmpago da Meia-Noite A&M",
+                "Relâmpago da Meia-Noite",
+                15.0,
+                "daily_midnight",
+                "00:00",
+                "06:00",
+                "",
+                "",
+                "all",
+                "",
+                "",
+                1,
+                1,
+                ts,
+            ),
         )
 
     conn.commit()

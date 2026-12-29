@@ -55,6 +55,7 @@
         <button class="nav-item" data-tab="orders" onclick="switchTab('orders')">📦 Pedidos &amp; Entregas</button>
         <button class="nav-item" data-tab="products" onclick="switchTab('products')">🌸 Produtos &amp; Estoque</button>
         <button class="nav-item" data-tab="coupons" onclick="switchTab('coupons')">🏷️ Cupons &amp; Ofertas</button>
+        <button class="nav-item" data-tab="flash" onclick="switchTab('flash')">⚡ Relâmpago 00h</button>
         <button class="nav-item" data-tab="marketing" onclick="switchTab('marketing')">💌 Avaliações &amp; Clube VIP</button>
         <button class="nav-item" data-tab="users" id="navUsersBtn" onclick="switchTab('users')">👤 Usuários &amp; Acessos</button>
         <button class="nav-item" data-tab="settings" id="navSettingsBtn" onclick="switchTab('settings')">⚙️ Loja &amp; Mercado Pago</button>
@@ -170,6 +171,111 @@
                 <div class="field"><label>Limite de Usos (0 = ilimitado)</label><input type="number" id="cpMax" value="0" /></div>
               </div>
               <button type="submit" class="btn btn-primary" style="width:100%;">Criar Cupom</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: FLASH SALES (MEIA-NOITE) -->
+      <section id="tab-flash" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>⚡ Desconto Relâmpago da Meia-Noite</h2>
+            <p>Programe descontos que entram no ar automaticamente após a meia-noite (Horário de Brasília) e encerram sozinhos.</p>
+          </div>
+          <div class="pill pill-rose" id="flashBrClock" style="font-size:0.84rem; padding:8px 14px;">Horário de Brasília: --:--:--</div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="card">
+            <div class="card-header"><h3>Campanhas Programadas</h3></div>
+            <div class="table-wrap" id="flashTableWrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 id="flashFormTitle">Programar Novo Relâmpago</h3>
+              <button class="btn btn-outline btn-sm hidden" id="btnCancelFlashEdit" onclick="resetFlashForm()">Cancelar Edição</button>
+            </div>
+            <form id="flashForm" onsubmit="saveFlashSale(event)">
+              <input type="hidden" id="fsId" />
+              <div class="field">
+                <label>Nome da Campanha *</label>
+                <input type="text" id="fsName" placeholder="Ex.: Relâmpago da Meia-Noite A&M" required />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label>Desconto Automático (%) *</label>
+                  <input type="number" id="fsDiscount" min="1" max="90" step="1" value="15" required />
+                </div>
+                <div class="field">
+                  <label>Tipo de Programação</label>
+                  <select id="fsMode" onchange="toggleFlashModeFields()">
+                    <option value="daily_midnight">🌙 Todo dia após a Meia-Noite</option>
+                    <option value="scheduled">📅 Data e Hora Específicas</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Modo Diário (Meia-Noite) -->
+              <div id="fsDailyFields" class="grid-2">
+                <div class="field">
+                  <label>Horário que LIGA (Brasília)</label>
+                  <input type="time" id="fsDailyStart" value="00:00" />
+                </div>
+                <div class="field">
+                  <label>Horário que DESLIGA (Brasília)</label>
+                  <input type="time" id="fsDailyEnd" value="06:00" />
+                </div>
+              </div>
+
+              <!-- Modo Data/Hora Específica -->
+              <div id="fsScheduledFields" class="hidden">
+                <button type="button" class="btn btn-soft btn-sm" onclick="fillNextMidnight()" style="width:100%; margin-bottom:10px;">
+                  🌙 Preencher Próxima Meia-Noite (00:00 até 06:00)
+                </button>
+                <div class="grid-2">
+                  <div class="field">
+                    <label>Data e Hora de Início</label>
+                    <input type="datetime-local" id="fsStartAt" />
+                  </div>
+                  <div class="field">
+                    <label>Data e Hora de Término</label>
+                    <input type="datetime-local" id="fsEndAt" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Onde aplicar o desconto?</label>
+                <select id="fsScope" onchange="toggleFlashScopeFields()">
+                  <option value="all">Toda a Loja (todos os produtos)</option>
+                  <option value="category">Apenas uma Categoria</option>
+                  <option value="products">Produtos Selecionados</option>
+                </select>
+              </div>
+
+              <div class="field hidden" id="fsCategoryBox">
+                <label>Escolha a Categoria</label>
+                <select id="fsCategory">
+                  <option value="Body Splash">Body Splash</option>
+                  <option value="Perfumes">Perfumes</option>
+                  <option value="Hidratantes">Hidratantes</option>
+                  <option value="Kits Presente">Kits Presente</option>
+                </select>
+              </div>
+
+              <div class="field hidden" id="fsProductsBox">
+                <label>Selecione os Produtos</label>
+                <div id="fsProductsCheckboxes" style="max-height:170px; overflow-y:auto; border:1px solid #DFCEC9; border-radius:10px; padding:10px; display:grid; gap:6px; font-size:0.82rem;"></div>
+              </div>
+
+              <div style="display:grid; gap:8px; margin:10px 0 16px; font-size:0.82rem;">
+                <label><input type="checkbox" id="fsActive" checked /> Programação ativada</label>
+                <label><input type="checkbox" id="fsCountdown" checked /> Mostrar contagem regressiva na loja antes de dar meia-noite</label>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;">Salvar Programação Relâmpago</button>
             </form>
           </div>
         </div>

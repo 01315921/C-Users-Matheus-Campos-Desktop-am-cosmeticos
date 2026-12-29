@@ -7,6 +7,7 @@ let currentUser = null;
 let productsCache = [];
 let ordersCache = [];
 let usersCache = [];
+let flashSalesCache = [];
 let storeSettings = {};
 
 const fmtBRL = (v) =>
@@ -197,13 +198,14 @@ async function logout() {
 /* ---------- Tabs ---------- */
 function switchTab(tab) {
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  ["dashboard", "orders", "products", "coupons", "marketing", "users", "settings"].forEach((t) => {
+  ["dashboard", "orders", "products", "coupons", "flash", "marketing", "users", "settings"].forEach((t) => {
     document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
   });
   if (tab === "dashboard") loadDashboard();
   if (tab === "orders") loadOrders();
   if (tab === "products") loadProducts();
   if (tab === "coupons") loadCoupons();
+  if (tab === "flash") loadFlashSales();
   if (tab === "marketing") loadMarketing();
   if (tab === "users") loadUsers();
   if (tab === "settings") loadSettings();
@@ -594,6 +596,178 @@ async function deleteCoupon(id) {
   if (!confirm("Excluir este cupom?")) return;
   await apiFetch(`/api/admin/coupons/${id}`, { method: "DELETE" });
   loadCoupons();
+}
+
+/* ---------- Flash Sales (Relâmpago da Meia-Noite) ---------- */
+function toggleFlashModeFields() {
+  const mode = document.getElementById("fsMode").value;
+  document.getElementById("fsDailyFields").classList.toggle("hidden", mode !== "daily_midnight");
+  document.getElementById("fsScheduledFields").classList.toggle("hidden", mode !== "scheduled");
+}
+
+function toggleFlashScopeFields() {
+  const scope = document.getElementById("fsScope").value;
+  document.getElementById("fsCategoryBox").classList.toggle("hidden", scope !== "category");
+  document.getElementById("fsProductsBox").classList.toggle("hidden", scope !== "products");
+}
+
+function fillNextMidnight() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0);
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 6, 0);
+  const toLocal = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  document.getElementById("fsStartAt").value = toLocal(next);
+  document.getElementById("fsEndAt").value = toLocal(end);
+}
+
+function formatDurationCompact(secs) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+async function loadFlashSales() {
+  const [fsRes, prRes] = await Promise.all([apiFetch("/api/admin/flash-sales"), apiFetch("/api/admin/products")]);
+  const data = await fsRes.json();
+  const pData = await prRes.json();
+  productsCache = pData.products || [];
+  flashSalesCache = data.flash_sales || [];
+
+  document.getElementById("flashBrClock").textContent = `Horário de Brasília: ${data.server_clock_br || "--:--"}`;
+  document.getElementById("fsProductsCheckboxes").innerHTML = productsCache
+    .map((p) => `<label><input type="checkbox" class="fs-prod-chk" value="${p.id}" /> ${esc(p.name)} (${fmtBRL(p.price)})</label>`)
+    .join("");
+
+  document.getElementById("flashTableWrap").innerHTML = flashSalesCache.length
+    ? `<table>
+        <thead><tr><th>Campanha</th><th>Desconto</th><th>Programação</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody>
+          ${flashSalesCache
+            .map((s) => {
+              let badge = `<span class="pill pill-red">Pausado</span>`;
+              if (s.state === "active") badge = `<span class="pill pill-green">⚡ NO AR (${formatDurationCompact(s.seconds_remaining)})</span>`;
+              else if (s.state === "upcoming") badge = `<span class="pill pill-amber">🌙 Em ${formatDurationCompact(s.seconds_until_start)}</span>`;
+              else if (s.state === "ended") badge = `<span class="pill pill-red">Encerrado</span>`;
+
+              const schedDesc =
+                s.schedule_mode === "daily_midnight"
+                  ? `Todo dia ${esc(s.daily_start_time)} → ${esc(s.daily_end_time)}`
+                  : `${esc(s.start_at)} → ${esc(s.end_at)}`;
+
+              return `
+              <tr>
+                <td><strong>${esc(s.name)}</strong><div style="font-size:0.73rem; color:var(--ink-muted);">${esc(s.scope_label)}</div></td>
+                <td><strong style="color:var(--rose-dark);">${Math.round(s.discount_percent)}% OFF</strong></td>
+                <td style="font-size:0.79rem;">${schedDesc}</td>
+                <td>${badge}</td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-soft btn-sm" onclick="editFlashSale(${s.id})">Editar</button>
+                  <button class="btn btn-outline btn-sm" onclick="testFlashNow(${s.id})" title="Ativa por 1 hora para testar agora na loja">Testar Agora</button>
+                  <button class="btn btn-outline btn-sm" onclick="toggleFlashActive(${s.id}, ${s.active ? 0 : 1})">${s.active ? "Pausar" : "Ativar"}</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteFlashSale(${s.id})">Excluir</button>
+                </td>
+              </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>`
+    : `<p style="color:var(--ink-muted); text-align:center; padding:24px;">Nenhuma campanha relâmpago cadastrada ainda.</p>`;
+}
+
+function resetFlashForm() {
+  document.getElementById("fsId").value = "";
+  document.getElementById("flashFormTitle").textContent = "Programar Novo Relâmpago";
+  document.getElementById("btnCancelFlashEdit").classList.add("hidden");
+  document.getElementById("flashForm").reset();
+  document.getElementById("fsMode").value = "daily_midnight";
+  document.getElementById("fsDailyStart").value = "00:00";
+  document.getElementById("fsDailyEnd").value = "06:00";
+  document.getElementById("fsScope").value = "all";
+  document.getElementById("fsActive").checked = true;
+  document.getElementById("fsCountdown").checked = true;
+  document.querySelectorAll(".fs-prod-chk").forEach((c) => (c.checked = false));
+  toggleFlashModeFields();
+  toggleFlashScopeFields();
+}
+
+function editFlashSale(id) {
+  const s = flashSalesCache.find((x) => x.id === id);
+  if (!s) return;
+  document.getElementById("fsId").value = s.id;
+  document.getElementById("flashFormTitle").textContent = "Editar Programação Relâmpago";
+  document.getElementById("btnCancelFlashEdit").classList.remove("hidden");
+  document.getElementById("fsName").value = s.name;
+  document.getElementById("fsDiscount").value = s.discount_percent;
+  document.getElementById("fsMode").value = s.schedule_mode;
+  document.getElementById("fsDailyStart").value = s.daily_start_time || "00:00";
+  document.getElementById("fsDailyEnd").value = s.daily_end_time || "06:00";
+  document.getElementById("fsStartAt").value = (s.start_at || "").replace(" ", "T").slice(0, 16);
+  document.getElementById("fsEndAt").value = (s.end_at || "").replace(" ", "T").slice(0, 16);
+  document.getElementById("fsScope").value = s.apply_scope || "all";
+  document.getElementById("fsCategory").value = s.target_category || "Body Splash";
+  document.getElementById("fsActive").checked = Boolean(s.active);
+  document.getElementById("fsCountdown").checked = Boolean(s.show_countdown_before);
+  const selectedIds = new Set(String(s.target_product_ids || "").split(",").map((x) => x.trim()));
+  document.querySelectorAll(".fs-prod-chk").forEach((c) => (c.checked = selectedIds.has(c.value)));
+  toggleFlashModeFields();
+  toggleFlashScopeFields();
+}
+
+async function saveFlashSale(e) {
+  e.preventDefault();
+  const id = document.getElementById("fsId").value;
+  const prodIds = Array.from(document.querySelectorAll(".fs-prod-chk:checked")).map((c) => c.value);
+  const payload = {
+    name: document.getElementById("fsName").value.trim(),
+    discount_percent: Number(document.getElementById("fsDiscount").value),
+    schedule_mode: document.getElementById("fsMode").value,
+    daily_start_time: document.getElementById("fsDailyStart").value || "00:00",
+    daily_end_time: document.getElementById("fsDailyEnd").value || "06:00",
+    start_at: document.getElementById("fsStartAt").value,
+    end_at: document.getElementById("fsEndAt").value,
+    apply_scope: document.getElementById("fsScope").value,
+    target_category: document.getElementById("fsCategory").value,
+    target_product_ids: prodIds,
+    active: document.getElementById("fsActive").checked,
+    show_countdown_before: document.getElementById("fsCountdown").checked,
+  };
+
+  const res = await apiFetch(id ? `/api/admin/flash-sales/${id}` : "/api/admin/flash-sales", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Erro ao salvar programação.");
+  showToast("Programação Relâmpago salva!");
+  resetFlashForm();
+  loadFlashSales();
+}
+
+async function testFlashNow(id) {
+  if (!confirm("Ativar este desconto relâmpago AGORA por 1 hora para você testar na loja?")) return;
+  const res = await apiFetch(`/api/admin/flash-sales/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ activate_now_test: true }),
+  });
+  if (!res.ok) return showToast("Erro ao ativar teste.");
+  showToast("⚡ Relâmpago ativado agora! Abra a loja para ver os preços com desconto!");
+  loadFlashSales();
+}
+
+async function toggleFlashActive(id, active) {
+  await apiFetch(`/api/admin/flash-sales/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ active: Boolean(active) }),
+  });
+  loadFlashSales();
+}
+
+async function deleteFlashSale(id) {
+  if (!confirm("Excluir esta programação relâmpago?")) return;
+  await apiFetch(`/api/admin/flash-sales/${id}`, { method: "DELETE" });
+  showToast("Programação removida.");
+  loadFlashSales();
 }
 
 /* ---------- Marketing (Reviews & Newsletter) ---------- */

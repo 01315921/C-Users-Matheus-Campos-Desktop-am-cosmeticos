@@ -13,6 +13,8 @@ const state = {
   },
   allProducts: [],
   filteredProducts: [],
+  flashSale: null,
+  flashTimer: null,
   cart: JSON.parse(localStorage.getItem("am_cart") || "[]"),
   wishlist: JSON.parse(localStorage.getItem("am_wishlist") || "[]"),
   coupon: null,
@@ -76,6 +78,8 @@ async function initStore() {
     renderFeaturedReviews(bootRes.featured_reviews || []);
     state.allProducts = prodRes.products || [];
     state.filteredProducts = [...state.allProducts];
+    syncCartPricesFromCatalog();
+    renderFlashSaleBanner(bootRes.flash_sale || null);
     renderProducts();
     updateBadges();
     bindControls();
@@ -89,6 +93,85 @@ async function initStore() {
     console.error(err);
     showToast("Não foi possível carregar o catálogo. Recarregue a página.");
   }
+}
+
+function syncCartPricesFromCatalog() {
+  if (!state.cart.length || !state.allProducts.length) return;
+  let updated = false;
+  state.cart.forEach((item) => {
+    const p = state.allProducts.find((x) => x.id === item.product_id);
+    if (p && p.price !== item.price) {
+      item.price = p.price;
+      updated = true;
+    }
+  });
+  if (updated) saveCart();
+}
+
+function renderFlashSaleBanner(sale) {
+  const sec = document.getElementById("flashSaleSection");
+  const banner = document.getElementById("flashBanner");
+  clearInterval(state.flashTimer);
+  state.flashSale = sale;
+
+  if (!sale || (sale.state !== "active" && sale.state !== "upcoming")) {
+    sec.style.display = "none";
+    return;
+  }
+
+  sec.style.display = "block";
+  const isLive = sale.state === "active";
+  banner.classList.toggle("live", isLive);
+
+  const pct = Math.round(sale.discount_percent || 0);
+  const scope = sale.scope_label || "Toda a Loja";
+
+  if (isLive) {
+    document.getElementById("flashKicker").textContent = "⚡ Relâmpago no Ar Agora";
+    document.getElementById("flashTitle").textContent = `${sale.name} — ${pct}% OFF aplicado!`;
+    document.getElementById("flashSubtitle").textContent = `Desconto automático em ${scope}. Aproveite antes do relógio zerar!`;
+    document.getElementById("flashCta").textContent = "Aproveitar Agora";
+  } else {
+    document.getElementById("flashKicker").textContent = "🌙 Programado para a Meia-Noite";
+    document.getElementById("flashTitle").textContent = `${sale.name} — ${pct}% OFF em breve`;
+    document.getElementById("flashSubtitle").textContent = `Válido em ${scope}. O desconto entra automaticamente quando o cronômetro zerar (Horário de Brasília).`;
+    document.getElementById("flashCta").textContent = "Escolher Favoritos";
+  }
+
+  let secsLeft = isLive ? Number(sale.seconds_remaining || 0) : Number(sale.seconds_until_start || 0);
+  const tick = () => {
+    const h = Math.floor(secsLeft / 3600);
+    const m = Math.floor((secsLeft % 3600) / 60);
+    const s = Math.floor(secsLeft % 60);
+    document.getElementById("cdHours").textContent = String(h).padStart(2, "0");
+    document.getElementById("cdMins").textContent = String(m).padStart(2, "0");
+    document.getElementById("cdSecs").textContent = String(s).padStart(2, "0");
+
+    if (secsLeft <= 0) {
+      clearInterval(state.flashTimer);
+      setTimeout(refreshMidnightPricing, 1200);
+      return;
+    }
+    secsLeft -= 1;
+  };
+  tick();
+  state.flashTimer = setInterval(tick, 1000);
+}
+
+async function refreshMidnightPricing() {
+  try {
+    const [bootRes, prodRes] = await Promise.all([
+      fetch("/api/store/bootstrap").then((r) => r.json()),
+      fetch("/api/products").then((r) => r.json()),
+    ]);
+    state.allProducts = prodRes.products || [];
+    syncCartPricesFromCatalog();
+    renderFlashSaleBanner(bootRes.flash_sale || null);
+    await fetchFilteredProducts();
+    if (bootRes.flash_sale && bootRes.flash_sale.state === "active") {
+      showToast("⚡ Relâmpago da Meia-Noite ativado! Descontos aplicados na loja!");
+    }
+  } catch (_) {}
 }
 
 function applyStoreSettings() {
@@ -201,8 +284,9 @@ function renderProducts() {
       <article class="product-card">
         <div class="product-media" onclick="openProductDetail(${p.id})">
           <div class="product-badges">
+            ${p.flash_sale_active ? `<span class="badge-pill badge-flash">${esc(p.flash_sale_badge)}</span>` : ""}
             ${p.badge ? `<span class="badge-pill">${esc(p.badge)}</span>` : ""}
-            ${p.discount_percent > 0 ? `<span class="badge-pill badge-discount">-${p.discount_percent}%</span>` : ""}
+            ${!p.flash_sale_active && p.discount_percent > 0 ? `<span class="badge-pill badge-discount">-${p.discount_percent}%</span>` : ""}
           </div>
           <button class="wish-btn ${wished ? "active" : ""}" onclick="event.stopPropagation(); toggleWish(${p.id})" title="Favoritar">
             ${wished ? "♥" : "♡"}

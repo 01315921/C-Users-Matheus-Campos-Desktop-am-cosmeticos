@@ -390,6 +390,96 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--ink-muted);
 }
 
+/* Midnight Flash Sale Banner */
+.flash-sale-section { padding: 4px 0 18px; }
+.flash-banner {
+  border-radius: var(--radius-lg);
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  background: linear-gradient(125deg, #2F2127 0%, #4A2E38 58%, #6D424D 100%);
+  color: #FFFDFB;
+  border: 1px solid rgba(214, 176, 138, 0.45);
+  box-shadow: 0 16px 40px rgba(47, 33, 39, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.flash-banner.live {
+  background: linear-gradient(120deg, #4B2432 0%, #8A4554 52%, #B87A82 100%);
+  border-color: #E8C7A6;
+}
+.flash-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 253, 251, 0.14);
+  border: 1px solid rgba(232, 199, 166, 0.45);
+  color: #F5DEC6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.flash-banner h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+  margin: 0 0 4px;
+  line-height: 1.12;
+  color: #FFFDFB;
+}
+.flash-banner p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 253, 251, 0.84);
+}
+.flash-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.countdown-boxes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-unit {
+  min-width: 58px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: rgba(255, 253, 251, 0.14);
+  border: 1px solid rgba(255, 253, 251, 0.25);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+.cd-unit strong {
+  display: block;
+  font-size: 1.32rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FFFDFB;
+}
+.cd-unit span {
+  display: block;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #F2D7BC;
+  margin-top: 4px;
+}
+.cd-sep { font-weight: 700; font-size: 1.2rem; color: #F2D7BC; }
+.badge-flash {
+  background: linear-gradient(90deg, #3D222C, #9C5362);
+  color: #FFFDFB;
+  border-color: rgba(232, 199, 166, 0.6);
+}
+
 /* Trust Strip */
 .trust-strip { padding: 14px 0 36px; }
 .trust-grid {

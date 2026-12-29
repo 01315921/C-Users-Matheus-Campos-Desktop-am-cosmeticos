@@ -3,7 +3,7 @@ import io
 import os
 import re
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 
 from dotenv import load_dotenv
@@ -21,6 +21,7 @@ from database import (
     validate_session,
     verify_password,
 )
+from flash_sales import apply_flash_sale_to_product, evaluate_flash_sale, get_flash_sales_context, now_brasilia
 from payments import create_card_checkout, create_pix_payment, fetch_mercadopago_payment
 from shipping import calculate_shipping_options, lookup_cep
 
@@ -182,6 +183,7 @@ def api_bootstrap():
                 """
             ).fetchall()
         ]
+        flash_ctx = get_flash_sales_context(conn)
         return jsonify(
             {
                 "settings": public_settings(settings),
@@ -189,6 +191,8 @@ def api_bootstrap():
                 "categories": categories,
                 "olfactory_families": families,
                 "featured_reviews": reviews,
+                "flash_sale": flash_ctx["banner_sale"],
+                "server_time_br": flash_ctx["server_time_br"],
             }
         )
     finally:
@@ -254,7 +258,13 @@ def api_products():
     conn = get_conn()
     try:
         rows = conn.execute(sql, params).fetchall()
-        return jsonify({"products": [serialize_product(r) for r in rows]})
+        flash_ctx = get_flash_sales_context(conn)
+        products = [apply_flash_sale_to_product(serialize_product(r), flash_ctx["active_sales"]) for r in rows]
+        if sort == "price_asc":
+            products.sort(key=lambda x: x["price"])
+        elif sort == "price_desc":
+            products.sort(key=lambda x: x["price"], reverse=True)
+        return jsonify({"products": products, "flash_sale": flash_ctx["banner_sale"]})
     finally:
         conn.close()
 
@@ -270,7 +280,8 @@ def api_product_detail(key):
         if not row:
             return jsonify({"error": "Produto não encontrado."}), 404
 
-        product = serialize_product(row)
+        flash_ctx = get_flash_sales_context(conn)
+        product = apply_flash_sale_to_product(serialize_product(row), flash_ctx["active_sales"])
         reviews = [
             dict(r)
             for r in conn.execute(
@@ -280,7 +291,7 @@ def api_product_detail(key):
         ]
         # Cross-sell suggestions (complementary category or same olfactory family)
         related = [
-            serialize_product(r)
+            apply_flash_sale_to_product(serialize_product(r), flash_ctx["active_sales"])
             for r in conn.execute(
                 """
                 SELECT * FROM products
@@ -343,10 +354,11 @@ def api_quiz_recommend():
 
     conn = get_conn()
     try:
+        flash_ctx = get_flash_sales_context(conn)
         rows = conn.execute("SELECT * FROM products WHERE active = 1 AND stock > 0").fetchall()
         scored = []
         for row in rows:
-            p = serialize_product(row)
+            p = apply_flash_sale_to_product(serialize_product(row), flash_ctx["active_sales"])
             score = 52
             reasons = []
 
@@ -501,6 +513,7 @@ def api_create_order():
     conn = get_conn()
     try:
         settings = get_settings(conn)
+        flash_ctx = get_flash_sales_context(conn)
         resolved_items = []
         subtotal = 0.0
 
@@ -512,14 +525,16 @@ def api_create_order():
                 return jsonify({"error": f"Produto #{pid} não está mais disponível."}), 400
             if prod["stock"] < qty:
                 return jsonify({"error": f"Estoque insuficiente para {prod['name']} (restam {prod['stock']} un.)."}), 400
-            line_sub = round(float(prod["price"]) * qty, 2)
+            prod_priced = apply_flash_sale_to_product(serialize_product(prod), flash_ctx["active_sales"])
+            unit_price = round(float(prod_priced["price"]), 2)
+            line_sub = round(unit_price * qty, 2)
             subtotal = round(subtotal + line_sub, 2)
             resolved_items.append(
                 {
                     "product_id": prod["id"],
                     "product_name": prod["name"],
                     "product_image": prod["image_url"],
-                    "unit_price": round(float(prod["price"]), 2),
+                    "unit_price": unit_price,
                     "quantity": qty,
                     "subtotal": line_sub,
                 }
@@ -1246,6 +1261,149 @@ def api_admin_update_order(order_id):
             dict(it) for it in conn.execute("SELECT * FROM order_items WHERE order_id = ?", (order_id,)).fetchall()
         ]
         return jsonify({"order": updated})
+    finally:
+        conn.close()
+
+
+@app.route("/api/admin/flash-sales", methods=["GET", "POST"])
+@require_admin
+def api_admin_flash_sales():
+    conn = get_conn()
+    try:
+        now = now_brasilia()
+        if request.method == "GET":
+            rows = conn.execute("SELECT * FROM flash_sales ORDER BY id DESC").fetchall()
+            sales = []
+            for r in rows:
+                s = dict(r)
+                s["active"] = bool(s["active"])
+                s["show_countdown_before"] = bool(s["show_countdown_before"])
+                s.update(evaluate_flash_sale(s, now))
+                sales.append(s)
+            return jsonify(
+                {
+                    "flash_sales": sales,
+                    "server_time_br": now.strftime("%Y-%m-%d %H:%M:%S"),
+                    "server_clock_br": now.strftime("%H:%M:%S"),
+                }
+            )
+
+        data = request.get_json(silent=True) or {}
+        name = (data.get("name") or "").strip()
+        if len(name) < 2:
+            return jsonify({"error": "Informe um nome para a campanha relâmpago."}), 400
+
+        discount_pct = float(data.get("discount_percent") or 0)
+        if discount_pct <= 0 or discount_pct > 90:
+            return jsonify({"error": "Informe um desconto entre 1% e 90%."}), 400
+
+        schedule_mode = data.get("schedule_mode") if data.get("schedule_mode") in ("daily_midnight", "scheduled") else "daily_midnight"
+        apply_scope = data.get("apply_scope") if data.get("apply_scope") in ("all", "category", "products") else "all"
+        prod_ids = data.get("target_product_ids") or ""
+        if isinstance(prod_ids, list):
+            prod_ids = ",".join(str(x) for x in prod_ids)
+
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO flash_sales (
+                name, badge_text, discount_percent, schedule_mode,
+                daily_start_time, daily_end_time, start_at, end_at,
+                apply_scope, target_category, target_product_ids,
+                active, show_countdown_before, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                name,
+                (data.get("badge_text") or "Relâmpago da Meia-Noite").strip(),
+                discount_pct,
+                schedule_mode,
+                (data.get("daily_start_time") or "00:00").strip(),
+                (data.get("daily_end_time") or "06:00").strip(),
+                (data.get("start_at") or "").strip().replace("T", " "),
+                (data.get("end_at") or "").strip().replace("T", " "),
+                apply_scope,
+                (data.get("target_category") or "").strip(),
+                str(prod_ids).strip(),
+                1 if data.get("active", True) else 0,
+                1 if data.get("show_countdown_before", True) else 0,
+                now_iso(),
+            ),
+        )
+        conn.commit()
+        created = dict(conn.execute("SELECT * FROM flash_sales WHERE id = ?", (cur.lastrowid,)).fetchone())
+        created["active"] = bool(created["active"])
+        created["show_countdown_before"] = bool(created["show_countdown_before"])
+        created.update(evaluate_flash_sale(created, now))
+        return jsonify({"flash_sale": created}), 201
+    finally:
+        conn.close()
+
+
+@app.route("/api/admin/flash-sales/<int:sale_id>", methods=["PUT", "PATCH", "DELETE"])
+@require_admin
+def api_admin_flash_sale_item(sale_id):
+    conn = get_conn()
+    try:
+        existing = conn.execute("SELECT * FROM flash_sales WHERE id = ?", (sale_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Promoção relâmpago não encontrada."}), 404
+
+        if request.method == "DELETE":
+            conn.execute("DELETE FROM flash_sales WHERE id = ?", (sale_id,))
+            conn.commit()
+            return jsonify({"ok": True})
+
+        data = request.get_json(silent=True) or {}
+        now = now_brasilia()
+
+        # Quick action: test immediately for 1 hour!
+        if data.get("activate_now_test"):
+            start_str = (now - timedelta(minutes=1)).strftime("%Y-%m-%d %H:%M")
+            end_str = (now + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+            conn.execute(
+                "UPDATE flash_sales SET schedule_mode = 'scheduled', start_at = ?, end_at = ?, active = 1 WHERE id = ?",
+                (start_str, end_str, sale_id),
+            )
+            conn.commit()
+        else:
+            prod_ids = data.get("target_product_ids", existing["target_product_ids"])
+            if isinstance(prod_ids, list):
+                prod_ids = ",".join(str(x) for x in prod_ids)
+
+            conn.execute(
+                """
+                UPDATE flash_sales SET
+                    name = ?, badge_text = ?, discount_percent = ?, schedule_mode = ?,
+                    daily_start_time = ?, daily_end_time = ?, start_at = ?, end_at = ?,
+                    apply_scope = ?, target_category = ?, target_product_ids = ?,
+                    active = ?, show_countdown_before = ?
+                WHERE id = ?
+                """,
+                (
+                    (data.get("name", existing["name"]) or "").strip(),
+                    (data.get("badge_text", existing["badge_text"]) or "").strip(),
+                    float(data.get("discount_percent", existing["discount_percent"])),
+                    data.get("schedule_mode", existing["schedule_mode"]),
+                    (data.get("daily_start_time", existing["daily_start_time"]) or "00:00").strip(),
+                    (data.get("daily_end_time", existing["daily_end_time"]) or "06:00").strip(),
+                    (data.get("start_at", existing["start_at"]) or "").strip().replace("T", " "),
+                    (data.get("end_at", existing["end_at"]) or "").strip().replace("T", " "),
+                    data.get("apply_scope", existing["apply_scope"]),
+                    (data.get("target_category", existing["target_category"]) or "").strip(),
+                    str(prod_ids or "").strip(),
+                    1 if data.get("active", existing["active"]) else 0,
+                    1 if data.get("show_countdown_before", existing["show_countdown_before"]) else 0,
+                    sale_id,
+                ),
+            )
+            conn.commit()
+
+        updated = dict(conn.execute("SELECT * FROM flash_sales WHERE id = ?", (sale_id,)).fetchone())
+        updated["active"] = bool(updated["active"])
+        updated["show_countdown_before"] = bool(updated["show_countdown_before"])
+        updated.update(evaluate_flash_sale(updated, now))
+        return jsonify({"flash_sale": updated})
     finally:
         conn.close()
 
