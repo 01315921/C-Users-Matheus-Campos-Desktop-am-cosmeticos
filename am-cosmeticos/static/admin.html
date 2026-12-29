@@ -20,22 +20,20 @@
       </div>
       <form id="loginForm">
         <div class="field">
-          <label>E-mail do Administrador</label>
-          <input type="email" id="loginEmail" value="admin@amcosmeticos.com.br" required />
+          <label>Usuário ou E-mail</label>
+          <input type="text" id="loginEmail" placeholder="Digite seu usuário ou e-mail" autocomplete="username" required />
         </div>
         <div class="field">
           <label>Senha</label>
-          <input type="password" id="loginPassword" placeholder="Digite sua senha" required />
+          <div style="position:relative; display:flex; align-items:center;">
+            <input type="password" id="loginPassword" placeholder="Digite sua senha" autocomplete="current-password" required style="width:100%; padding-right:76px;" />
+            <button type="button" onclick="const i=document.getElementById('loginPassword'); i.type=i.type==='password'?'text':'password'; this.textContent=i.type==='password'?'Mostrar':'Ocultar';" style="position:absolute; right:8px; border:none; background:var(--bg); color:var(--rose-dark); font-size:0.75rem; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;">Mostrar</button>
+          </div>
         </div>
         <div id="loginError" style="color:var(--danger); font-size:0.8rem; margin-bottom:10px;"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Entrar no Painel</button>
       </form>
-      <div style="margin-top:18px; padding:12px; border-radius:12px; background:var(--bg); font-size:0.77rem; color:var(--ink-soft); text-align:center;">
-        Acesso inicial padrão:<br/>
-        <strong>admin@amcosmeticos.com.br</strong> • senha: <strong>amcosmeticos2026</strong><br/>
-        <span style="color:var(--ink-muted);">(Você pode alterar a senha em Configurações)</span>
-      </div>
-      <div style="text-align:center; margin-top:14px;">
+      <div style="text-align:center; margin-top:18px;">
         <a href="/" style="font-size:0.82rem; color:var(--rose-dark); font-weight:600;">← Voltar para a Loja Virtual</a>
       </div>
     </div>
@@ -58,10 +56,12 @@
         <button class="nav-item" data-tab="products" onclick="switchTab('products')">🌸 Produtos &amp; Estoque</button>
         <button class="nav-item" data-tab="coupons" onclick="switchTab('coupons')">🏷️ Cupons &amp; Ofertas</button>
         <button class="nav-item" data-tab="marketing" onclick="switchTab('marketing')">💌 Avaliações &amp; Clube VIP</button>
-        <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">⚙️ Loja &amp; Mercado Pago</button>
+        <button class="nav-item" data-tab="users" id="navUsersBtn" onclick="switchTab('users')">👤 Usuários &amp; Acessos</button>
+        <button class="nav-item" data-tab="settings" id="navSettingsBtn" onclick="switchTab('settings')">⚙️ Loja &amp; Mercado Pago</button>
       </nav>
 
       <div class="sidebar-footer">
+        <button class="btn btn-primary btn-sm hidden" id="btnDeployRender" onclick="openDeployModal()">🚀 Publicar no Render</button>
         <a href="/" target="_blank" class="btn btn-soft btn-sm">Ver Loja Virtual ↗</a>
         <button class="btn btn-outline btn-sm" onclick="logout()">Sair do Painel</button>
       </div>
@@ -191,6 +191,52 @@
         <div class="card">
           <div class="card-header"><h3>Inscritas no Clube VIP A&amp;M</h3></div>
           <div class="table-wrap" id="newsletterTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB: USERS & PERMISSIONS -->
+      <section id="tab-users" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>Usuários &amp; Permissões (ADM)</h2>
+            <p>Altere seu próprio usuário/senha ou cadastre pessoas da equipe escolhendo quem tem acesso de Administrador (ADM) ou não.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Meus Dados de Acesso (Trocar Usuário e Senha)</h3></div>
+          <form id="myProfileForm" onsubmit="saveMyProfile(event)">
+            <div class="grid-2">
+              <div class="field"><label>Seu Nome *</label><input type="text" id="mpName" required /></div>
+              <div class="field"><label>Seu Usuário ou E-mail de Login *</label><input type="text" id="mpUsername" placeholder="Ex.: matheus ou contato@amcosmeticos.com.br" required /></div>
+              <div class="field"><label>Senha Atual (somente se for trocar a senha)</label><input type="password" id="mpCurPw" placeholder="Deixe vazio para manter a senha" /></div>
+              <div class="field"><label>Nova Senha (mín. 6 caracteres)</label><input type="password" id="mpNewPw" placeholder="Deixe vazio para manter a senha" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Salvar Meu Usuário</button>
+          </form>
+        </div>
+
+        <div class="panel-grid" id="teamUsersSection">
+          <div class="card">
+            <div class="card-header"><h3>Usuários Cadastrados</h3></div>
+            <div class="table-wrap" id="usersTableWrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Criar Novo Usuário</h3></div>
+            <form id="newUserForm" onsubmit="createUser(event)">
+              <div class="field"><label>Nome Completo *</label><input type="text" id="nuName" placeholder="Ex.: Ana Paula" required /></div>
+              <div class="field"><label>Usuário ou E-mail de Login *</label><input type="text" id="nuUsername" placeholder="Ex.: ana.vendas" required /></div>
+              <div class="field"><label>Senha Inicial (mín. 6 caracteres) *</label><input type="password" id="nuPassword" required /></div>
+              <div class="field">
+                <label>Nível de Acesso</label>
+                <select id="nuRole">
+                  <option value="operador">Não ADM (Operador — pedidos, produtos e cupons)</option>
+                  <option value="admin">Administrador (ADM — acesso total ao sistema)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Cadastrar Usuário</button>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -344,6 +390,41 @@
   <!-- Modal Gerenciar Pedido -->
   <div class="modal-backdrop" id="orderModalBackdrop">
     <div class="modal-box" id="orderModalContent"></div>
+  </div>
+
+  <!-- Modal Editar Usuário -->
+  <div class="modal-backdrop" id="userModalBackdrop">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="card-header">
+        <h3>Editar Usuário &amp; Permissão</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAdminModal('userModalBackdrop')">Fechar ×</button>
+      </div>
+      <form id="editUserForm" onsubmit="saveEditedUser(event)">
+        <input type="hidden" id="euId" />
+        <div class="field"><label>Nome *</label><input type="text" id="euName" required /></div>
+        <div class="field"><label>Usuário ou E-mail de Login *</label><input type="text" id="euUsername" required /></div>
+        <div class="field"><label>Nova Senha (opcional — deixe em branco para manter)</label><input type="password" id="euPassword" placeholder="Mínimo 6 caracteres" /></div>
+        <div class="field">
+          <label>Permissão de Administrador</label>
+          <select id="euRole">
+            <option value="admin">Sim — Administrador (ADM com acesso total)</option>
+            <option value="operador">Não — Operador (sem acesso a configurações e usuários)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Salvar Alterações</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Deploy Rápido 1 Clique -->
+  <div class="modal-backdrop" id="deployModalBackdrop">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="card-header">
+        <h3>🚀 Publicar Atualizações no Render</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAdminModal('deployModalBackdrop')">Fechar ×</button>
+      </div>
+      <div id="deployModalBody"></div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>

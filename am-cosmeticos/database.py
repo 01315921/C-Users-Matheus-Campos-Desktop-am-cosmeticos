@@ -206,10 +206,11 @@ def seed_initial_data(conn: sqlite3.Connection):
     # 1. Default Admin User
     cur.execute("SELECT COUNT(*) FROM users")
     if cur.fetchone()[0] == 0:
+        default_user = os.environ.get("AM_ADMIN_USER", "admin@amcosmeticos.com.br")
         default_pass = os.environ.get("AM_ADMIN_PASSWORD", "amcosmeticos2026")
         cur.execute(
             "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
-            ("Administradora A&M", "admin@amcosmeticos.com.br", hash_password(default_pass), "admin", ts),
+            ("Administrador A&M", default_user, hash_password(default_pass), "admin", ts),
         )
 
     # 2. Default Store Settings

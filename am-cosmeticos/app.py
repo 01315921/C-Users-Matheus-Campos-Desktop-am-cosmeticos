@@ -24,6 +24,14 @@ from database import (
 from payments import create_card_checkout, create_pix_payment, fetch_mercadopago_payment
 from shipping import calculate_shipping_options, lookup_cep
 
+try:
+    from deploy import get_saved_token, run_deploy
+except Exception:
+    get_saved_token = None
+    run_deploy = None
+
+IS_CLOUD_RENDER = bool(os.environ.get("RENDER"))
+
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 app = Flask(__name__, static_folder=os.path.join(BASE_DIR, "static"), static_url_path="/static")
@@ -64,6 +72,24 @@ def require_admin(fn):
             user = validate_session(conn, get_bearer_token())
             if not user:
                 return jsonify({"error": "Sessão expirada ou não autorizada."}), 401
+            request.admin_user = user
+        finally:
+            conn.close()
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
+def require_super_admin(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        conn = get_conn()
+        try:
+            user = validate_session(conn, get_bearer_token())
+            if not user:
+                return jsonify({"error": "Sessão expirada ou não autorizada."}), 401
+            if user.get("role") != "admin":
+                return jsonify({"error": "Acesso restrito a administradores (ADM)."}), 403
             request.admin_user = user
         finally:
             conn.close()
@@ -755,19 +781,25 @@ def api_newsletter():
 @app.route("/api/admin/login", methods=["POST"])
 def api_admin_login():
     data = request.get_json(silent=True) or {}
-    email = (data.get("email") or "").strip().lower()
+    login_id = (data.get("username") or data.get("email") or "").strip().lower()
     password = data.get("password") or ""
 
     conn = get_conn()
     try:
-        user = conn.execute("SELECT * FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
+        user = conn.execute("SELECT * FROM users WHERE LOWER(email) = ?", (login_id,)).fetchone()
         if not user or not verify_password(password, user["password_hash"]):
-            return jsonify({"error": "E-mail ou senha inválidos."}), 401
+            return jsonify({"error": "Usuário ou senha inválidos."}), 401
         token = create_session(conn, user["id"])
         return jsonify(
             {
                 "token": token,
-                "user": {"id": user["id"], "name": user["name"], "email": user["email"], "role": user["role"]},
+                "user": {
+                    "id": user["id"],
+                    "name": user["name"],
+                    "email": user["email"],
+                    "role": user["role"],
+                    "is_admin": user["role"] == "admin",
+                },
             }
         )
     finally:
@@ -789,7 +821,164 @@ def api_admin_logout():
 @app.route("/api/admin/me")
 @require_admin
 def api_admin_me():
-    return jsonify({"user": request.admin_user})
+    user = dict(request.admin_user)
+    user["is_admin"] = user.get("role") == "admin"
+    return jsonify({"user": user})
+
+
+@app.route("/api/admin/profile", methods=["PUT"])
+@require_admin
+def api_admin_update_profile():
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    username = (data.get("username") or data.get("email") or "").strip()
+    current_pw = data.get("current_password") or ""
+    new_pw = data.get("new_password") or ""
+
+    if len(name) < 2:
+        return jsonify({"error": "Informe um nome com pelo menos 2 caracteres."}), 400
+    if len(username) < 3 or " " in username:
+        return jsonify({"error": "O usuário/e-mail deve ter ao menos 3 caracteres e sem espaços."}), 400
+
+    conn = get_conn()
+    try:
+        uid = request.admin_user["id"]
+        user = conn.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+        dup = conn.execute(
+            "SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?", (username, uid)
+        ).fetchone()
+        if dup:
+            return jsonify({"error": "Este usuário ou e-mail já está em uso por outra conta."}), 400
+
+        new_hash = user["password_hash"]
+        if new_pw:
+            if len(new_pw) < 6:
+                return jsonify({"error": "A nova senha deve ter pelo menos 6 caracteres."}), 400
+            if not verify_password(current_pw, user["password_hash"]):
+                return jsonify({"error": "Para trocar a senha, informe corretamente sua senha atual."}), 400
+            new_hash = hash_password(new_pw)
+
+        conn.execute(
+            "UPDATE users SET name = ?, email = ?, password_hash = ? WHERE id = ?",
+            (name, username, new_hash, uid),
+        )
+        conn.commit()
+        updated = conn.execute("SELECT id, name, email, role, created_at FROM users WHERE id = ?", (uid,)).fetchone()
+        u = dict(updated)
+        u["is_admin"] = u["role"] == "admin"
+        return jsonify({"ok": True, "message": "Seus dados de acesso foram atualizados!", "user": u})
+    finally:
+        conn.close()
+
+
+@app.route("/api/admin/users", methods=["GET", "POST"])
+@require_super_admin
+def api_admin_users():
+    conn = get_conn()
+    try:
+        if request.method == "GET":
+            rows = conn.execute("SELECT id, name, email, role, created_at FROM users ORDER BY id ASC").fetchall()
+            users = []
+            for r in rows:
+                d = dict(r)
+                d["is_admin"] = d["role"] == "admin"
+                users.append(d)
+            return jsonify({"users": users})
+
+        data = request.get_json(silent=True) or {}
+        name = (data.get("name") or "").strip()
+        username = (data.get("username") or data.get("email") or "").strip()
+        password = data.get("password") or ""
+        role = "admin" if data.get("is_admin") else "operador"
+
+        if len(name) < 2:
+            return jsonify({"error": "Informe o nome do usuário."}), 400
+        if len(username) < 3 or " " in username:
+            return jsonify({"error": "Informe um usuário ou e-mail válido (mín. 3 caracteres, sem espaços)."}), 400
+        if len(password) < 6:
+            return jsonify({"error": "A senha deve ter pelo menos 6 caracteres."}), 400
+
+        dup = conn.execute("SELECT id FROM users WHERE LOWER(email) = LOWER(?)", (username,)).fetchone()
+        if dup:
+            return jsonify({"error": "Já existe um usuário com esse login/e-mail."}), 400
+
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
+            (name, username, hash_password(password), role, now_iso()),
+        )
+        conn.commit()
+        created = conn.execute(
+            "SELECT id, name, email, role, created_at FROM users WHERE id = ?", (cur.lastrowid,)
+        ).fetchone()
+        d = dict(created)
+        d["is_admin"] = d["role"] == "admin"
+        return jsonify({"user": d}), 201
+    finally:
+        conn.close()
+
+
+@app.route("/api/admin/users/<int:user_id>", methods=["PUT", "DELETE"])
+@require_super_admin
+def api_admin_user_item(user_id):
+    conn = get_conn()
+    try:
+        existing = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not existing:
+            return jsonify({"error": "Usuário não encontrado."}), 404
+
+        if request.method == "DELETE":
+            if user_id == request.admin_user["id"]:
+                return jsonify({"error": "Você não pode excluir a própria conta que está logada."}), 400
+            if existing["role"] == "admin":
+                admins_count = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'").fetchone()[0]
+                if admins_count <= 1:
+                    return jsonify({"error": "É obrigatório manter pelo menos 1 administrador ativo."}), 400
+            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+            conn.commit()
+            return jsonify({"ok": True})
+
+        data = request.get_json(silent=True) or {}
+        name = (data.get("name") or existing["name"]).strip()
+        username = (data.get("username") or data.get("email") or existing["email"]).strip()
+        new_pw = data.get("password") or ""
+        new_role = "admin" if data.get("is_admin", existing["role"] == "admin") else "operador"
+
+        if len(name) < 2:
+            return jsonify({"error": "Nome inválido."}), 400
+        if len(username) < 3 or " " in username:
+            return jsonify({"error": "Usuário/e-mail inválido (mín. 3 caracteres, sem espaços)."}), 400
+
+        dup = conn.execute(
+            "SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?", (username, user_id)
+        ).fetchone()
+        if dup:
+            return jsonify({"error": "Este usuário ou e-mail já está em uso."}), 400
+
+        if existing["role"] == "admin" and new_role != "admin":
+            admins_count = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'").fetchone()[0]
+            if admins_count <= 1:
+                return jsonify({"error": "Não é possível remover ADM do único administrador do sistema."}), 400
+
+        pw_hash = existing["password_hash"]
+        if new_pw:
+            if len(new_pw) < 6:
+                return jsonify({"error": "A nova senha deve ter pelo menos 6 caracteres."}), 400
+            pw_hash = hash_password(new_pw)
+
+        conn.execute(
+            "UPDATE users SET name = ?, email = ?, password_hash = ?, role = ? WHERE id = ?",
+            (name, username, pw_hash, new_role, user_id),
+        )
+        conn.commit()
+        updated = conn.execute(
+            "SELECT id, name, email, role, created_at FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        d = dict(updated)
+        d["is_admin"] = d["role"] == "admin"
+        return jsonify({"user": d})
+    finally:
+        conn.close()
 
 
 @app.route("/api/admin/dashboard")
@@ -1186,7 +1375,7 @@ def api_admin_newsletter_export():
 
 
 @app.route("/api/admin/settings", methods=["GET", "PUT"])
-@require_admin
+@require_super_admin
 def api_admin_settings():
     conn = get_conn()
     try:
@@ -1223,6 +1412,36 @@ def api_admin_settings():
         conn.close()
 
 
+@app.route("/api/admin/deploy/status")
+@require_super_admin
+def api_admin_deploy_status():
+    if IS_CLOUD_RENDER or not run_deploy:
+        return jsonify({"enabled": False, "has_token": False})
+    return jsonify(
+        {
+            "enabled": True,
+            "has_token": bool(get_saved_token()),
+            "token_url": "https://github.com/settings/tokens/new?description=Deploy+AM+Cosmeticos&scopes=repo",
+        }
+    )
+
+
+@app.route("/api/admin/deploy", methods=["POST"])
+@require_super_admin
+def api_admin_deploy_trigger():
+    if IS_CLOUD_RENDER or not run_deploy:
+        return jsonify({"error": "O deploy em 1 clique só funciona no servidor local do seu computador."}), 400
+    data = request.get_json(silent=True) or {}
+    token = (data.get("github_token") or "").strip()
+    try:
+        result = run_deploy(token_override=token)
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"Falha ao publicar: {exc}"}), 500
+
+
 @app.route("/api/admin/change-password", methods=["POST"])
 @require_admin
 def api_admin_change_password():
@@ -1248,5 +1467,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     from waitress import serve
 
-    print(f"A&M Cosméticos rodando em http://127.0.0.1:{port} (Admin: http://127.0.0.1:{port}/admin)")
+    print(f"A&M Cosméticos rodando em http://127.0.0.1:{port} (Admin: http://127.0.0.1:{port}/admin)", flush=True)
     serve(app, host="0.0.0.0", port=port, threads=8)

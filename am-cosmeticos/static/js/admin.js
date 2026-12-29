@@ -3,8 +3,10 @@
    ========================================================================== */
 
 let authToken = localStorage.getItem("am_admin_token") || "";
+let currentUser = null;
 let productsCache = [];
 let ordersCache = [];
+let usersCache = [];
 let storeSettings = {};
 
 const fmtBRL = (v) =>
@@ -44,11 +46,13 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const errEl = document.getElementById("loginError");
   errEl.textContent = "";
+  const loginVal = document.getElementById("loginEmail").value.trim();
   const res = await fetch("/api/admin/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: document.getElementById("loginEmail").value,
+      username: loginVal,
+      email: loginVal,
       password: document.getElementById("loginPassword").value,
     }),
   });
@@ -74,11 +78,110 @@ async function checkSession() {
 }
 
 function enterPanel(user) {
+  currentUser = user;
+  const isAdmin = user.role === "admin" || user.is_admin;
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("adminShell").classList.remove("hidden");
-  document.getElementById("welcomeUser").textContent = `Bem-vinda, ${user.name}. Gerencie vendas, estoque e integrações da A&M Cosméticos.`;
+  document.getElementById("welcomeUser").textContent =
+    `Olá, ${user.name} (${isAdmin ? "Administrador • ADM" : "Operador • Sem ADM"}). Gerencie a A&M Cosméticos.`;
+  document.getElementById("navSettingsBtn").classList.toggle("hidden", !isAdmin);
+  document.getElementById("teamUsersSection").classList.toggle("hidden", !isAdmin);
   loadDashboard();
-  loadSettings();
+  if (isAdmin) {
+    loadSettings();
+    checkLocalDeployAvailability();
+  }
+}
+
+let deployStatus = { enabled: false, has_token: false, token_url: "" };
+
+async function checkLocalDeployAvailability() {
+  try {
+    const res = await apiFetch("/api/admin/deploy/status");
+    if (!res.ok) return;
+    deployStatus = await res.json();
+    document.getElementById("btnDeployRender").classList.toggle("hidden", !deployStatus.enabled);
+  } catch (_) {}
+}
+
+function openDeployModal() {
+  const body = document.getElementById("deployModalBody");
+  if (deployStatus.has_token) {
+    body.innerHTML = `
+      <p style="font-size:0.88rem; color:var(--ink-soft); margin-top:0;">
+        Seu GitHub já está conectado! Clique abaixo para enviar automaticamente os arquivos atualizados para o GitHub e disparar o deploy no <strong>Render</strong>.
+      </p>
+      <div id="deployLogBox" style="margin:14px 0;"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnRunDeployNow" onclick="triggerDeployNow()" style="flex:1;">🚀 Publicar Agora no Render</button>
+        <button class="btn btn-outline btn-sm" onclick="deployStatus.has_token=false; openDeployModal();">Trocar Token</button>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <p style="font-size:0.86rem; color:var(--ink-soft); margin-top:0;">
+        <strong>Configuração única (15 segundos):</strong> gere seu token do GitHub clicando no botão abaixo, copie o código (<code>ghp_...</code>) e cole aqui. Nas próximas vezes será só 1 clique!
+      </p>
+      <a href="${esc(deployStatus.token_url)}" target="_blank" rel="noopener" class="btn btn-soft" style="width:100%; margin-bottom:14px;">
+        1. Abrir GitHub e Gerar Token ↗
+      </a>
+      <div class="field">
+        <label>2. Cole aqui o código gerado (ghp_...)</label>
+        <input type="password" id="deployTokenInput" placeholder="ghp_..." />
+      </div>
+      <div id="deployLogBox" style="margin:10px 0;"></div>
+      <button class="btn btn-primary" id="btnRunDeployNow" onclick="triggerDeployNow()" style="width:100%;">
+        3. Salvar e Publicar Agora no Render 🚀
+      </button>`;
+  }
+  document.getElementById("deployModalBackdrop").classList.add("open");
+}
+
+async function triggerDeployNow() {
+  const btn = document.getElementById("btnRunDeployNow");
+  const log = document.getElementById("deployLogBox");
+  const tokenInput = document.getElementById("deployTokenInput");
+  const tokenVal = tokenInput ? tokenInput.value.trim() : "";
+
+  if (!deployStatus.has_token && !tokenVal) {
+    log.innerHTML = `<div style="color:var(--danger); font-size:0.82rem;">Cole o token do GitHub (ghp_...) antes de publicar.</div>`;
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Enviando arquivos para GitHub e Render...";
+  log.innerHTML = `<div style="padding:12px; border-radius:12px; background:var(--bg); font-size:0.82rem;">Sincronizando arquivos atualizados...</div>`;
+
+  try {
+    const res = await apiFetch("/api/admin/deploy", {
+      method: "POST",
+      body: JSON.stringify({ github_token: tokenVal }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      btn.disabled = false;
+      btn.textContent = "Tentar Novamente";
+      log.innerHTML = `<div style="padding:12px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:0.82rem;">${esc(data.error || "Erro ao publicar.")}</div>`;
+      return;
+    }
+
+    deployStatus.has_token = true;
+    const filesHtml = (data.changed_files || []).length
+      ? `<div style="margin-top:8px; font-size:0.76rem; color:var(--ink-soft);"><strong>Arquivos enviados:</strong><br/>${data.changed_files.map((f) => `• ${esc(f)}`).join("<br/>")}</div>`
+      : "";
+    log.innerHTML = `
+      <div style="padding:14px; border-radius:12px; background:var(--sage-soft); color:var(--sage); font-size:0.84rem;">
+        <strong>✓ ${esc(data.message)}</strong> (Commit ${esc(data.commit_sha)})
+        ${filesHtml}
+      </div>
+      <a href="https://dashboard.render.com/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="margin-top:10px; width:100%;">Acompanhar no Painel do Render ↗</a>`;
+    btn.disabled = false;
+    btn.textContent = "🚀 Publicar Novamente";
+    showToast("Deploy enviado para o Render!");
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "Tentar Novamente";
+    log.innerHTML = `<div style="color:var(--danger); font-size:0.82rem;">Erro de conexão com o servidor local.</div>`;
+  }
 }
 
 async function logout() {
@@ -94,7 +197,7 @@ async function logout() {
 /* ---------- Tabs ---------- */
 function switchTab(tab) {
   document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  ["dashboard", "orders", "products", "coupons", "marketing", "settings"].forEach((t) => {
+  ["dashboard", "orders", "products", "coupons", "marketing", "users", "settings"].forEach((t) => {
     document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
   });
   if (tab === "dashboard") loadDashboard();
@@ -102,6 +205,7 @@ function switchTab(tab) {
   if (tab === "products") loadProducts();
   if (tab === "coupons") loadCoupons();
   if (tab === "marketing") loadMarketing();
+  if (tab === "users") loadUsers();
   if (tab === "settings") loadSettings();
 }
 
@@ -550,6 +654,123 @@ async function deleteReview(id) {
 }
 function exportNewsletter() {
   window.open(`/api/admin/newsletter/export?token=${encodeURIComponent(authToken)}`, "_blank");
+}
+
+/* ---------- Users & Permissions (ADM) ---------- */
+async function loadUsers() {
+  if (currentUser) {
+    document.getElementById("mpName").value = currentUser.name || "";
+    document.getElementById("mpUsername").value = currentUser.email || "";
+    document.getElementById("mpCurPw").value = "";
+    document.getElementById("mpNewPw").value = "";
+  }
+  const isAdmin = currentUser && (currentUser.role === "admin" || currentUser.is_admin);
+  if (!isAdmin) return;
+
+  const res = await apiFetch("/api/admin/users");
+  const data = await res.json();
+  usersCache = data.users || [];
+
+  document.getElementById("usersTableWrap").innerHTML = `
+    <table>
+      <thead><tr><th>Nome</th><th>Usuário / Login</th><th>Permissão</th><th>Ações</th></tr></thead>
+      <tbody>
+        ${usersCache
+          .map(
+            (u) => `
+          <tr>
+            <td><strong>${esc(u.name)}</strong>${u.id === currentUser.id ? ` <span class="pill pill-rose">Você</span>` : ""}</td>
+            <td>${esc(u.email)}</td>
+            <td>${u.is_admin ? `<span class="pill pill-green">ADM (Total)</span>` : `<span class="pill pill-amber">Não ADM (Operador)</span>`}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-soft btn-sm" onclick="openEditUserModal(${u.id})">Editar</button>
+              ${u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Excluir</button>` : ""}
+            </td>
+          </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>`;
+}
+
+async function saveMyProfile(e) {
+  e.preventDefault();
+  const res = await apiFetch("/api/admin/profile", {
+    method: "PUT",
+    body: JSON.stringify({
+      name: document.getElementById("mpName").value.trim(),
+      username: document.getElementById("mpUsername").value.trim(),
+      current_password: document.getElementById("mpCurPw").value,
+      new_password: document.getElementById("mpNewPw").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Erro ao atualizar usuário.");
+  currentUser = data.user;
+  showToast(data.message);
+  enterPanel(currentUser);
+  loadUsers();
+}
+
+async function createUser(e) {
+  e.preventDefault();
+  const res = await apiFetch("/api/admin/users", {
+    method: "POST",
+    body: JSON.stringify({
+      name: document.getElementById("nuName").value.trim(),
+      username: document.getElementById("nuUsername").value.trim(),
+      password: document.getElementById("nuPassword").value,
+      is_admin: document.getElementById("nuRole").value === "admin",
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Erro ao cadastrar usuário.");
+  showToast(`Usuário ${data.user.email} criado!`);
+  e.target.reset();
+  loadUsers();
+}
+
+function openEditUserModal(userId) {
+  const u = usersCache.find((x) => x.id === userId);
+  if (!u) return;
+  document.getElementById("euId").value = u.id;
+  document.getElementById("euName").value = u.name;
+  document.getElementById("euUsername").value = u.email;
+  document.getElementById("euPassword").value = "";
+  document.getElementById("euRole").value = u.is_admin ? "admin" : "operador";
+  document.getElementById("userModalBackdrop").classList.add("open");
+}
+
+async function saveEditedUser(e) {
+  e.preventDefault();
+  const id = document.getElementById("euId").value;
+  const res = await apiFetch(`/api/admin/users/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      name: document.getElementById("euName").value.trim(),
+      username: document.getElementById("euUsername").value.trim(),
+      password: document.getElementById("euPassword").value,
+      is_admin: document.getElementById("euRole").value === "admin",
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Erro ao atualizar usuário.");
+  closeAdminModal("userModalBackdrop");
+  if (currentUser && Number(id) === currentUser.id) {
+    currentUser = data.user;
+    enterPanel(currentUser);
+  }
+  showToast("Usuário atualizado com sucesso!");
+  loadUsers();
+}
+
+async function deleteUser(id) {
+  if (!confirm("Deseja realmente excluir este usuário?")) return;
+  const res = await apiFetch(`/api/admin/users/${id}`, { method: "DELETE" });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || "Erro ao excluir usuário.");
+  showToast("Usuário excluído.");
+  loadUsers();
 }
 
 /* ---------- Settings ---------- */
