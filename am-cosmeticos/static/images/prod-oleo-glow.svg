@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF9F2"/>
+      <stop offset="100%" stop-color="#F4E3CE"/>
+    </linearGradient>
+    <linearGradient id="oil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F2D19C" stop-opacity="0.78"/>
+      <stop offset="55%" stop-color="#E2B16E" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#CFA060" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C9A077"/>
+      <stop offset="48%" stop-color="#FFF5E6"/>
+      <stop offset="100%" stop-color="#BD9268"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-10%" width="140%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#5E4229" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <path d="M135 520 V260 C135 152 208 86 300 86 C392 86 465 152 465 260 V520 Z" fill="#FFF7EC" opacity="0.76"/>
+  <path d="M110 516 Q300 498 490 516 L490 600 L110 600 Z" fill="#FFFDFB"/>
+
+  <g filter="url(#sh)">
+    <!-- Dropper Bulb & Collar -->
+    <rect x="282" y="96" width="36" height="58" rx="18" fill="#FFFDFB" stroke="#E2CBB5" stroke-width="1.5"/>
+    <rect x="266" y="150" width="68" height="32" rx="6" fill="url(#gold)"/>
+    <!-- Pipette Tube -->
+    <rect x="296" y="182" width="8" height="260" rx="4" fill="#FFFFFF" opacity="0.48"/>
+    <!-- Oil Bottle -->
+    <path d="M268 182 C232 194 214 224 214 260 V482 C214 504 232 518 254 518 H346 C368 518 386 504 386 482 V260 C386 224 368 194 332 182 Z" fill="#FFFFFF" fill-opacity="0.48" stroke="#FFFFFF" stroke-width="2.4"/>
+    <path d="M223 266 Q300 256 377 266 V480 C377 498 364 508 346 508 H254 C236 508 223 498 223 480 Z" fill="url(#oil)"/>
+    <!-- Shimmer Particles -->
+    <circle cx="255" cy="312" r="2.4" fill="#FFFDF5" opacity="0.88"/>
+    <circle cx="338" cy="336" r="2.2" fill="#FFFDF5" opacity="0.88"/>
+    <circle cx="272" cy="456" r="2.5" fill="#FFFDF5" opacity="0.85"/>
+    <circle cx="326" cy="468" r="2" fill="#FFFDF5" opacity="0.85"/>
+    <path d="M228 256 V482" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.46"/>
+    <!-- Label -->
+    <rect x="236" y="314" width="128" height="132" rx="8" fill="#FFFDFB" fill-opacity="0.95" stroke="#C9A27E" stroke-width="1.2"/>
+    <text x="300" y="348" text-anchor="middle" font-family="Georgia, serif" font-size="22" letter-spacing="4" fill="#3B2921">A&amp;M</text>
+    <line x1="270" y1="358" x2="330" y2="358" stroke="#C9A27E" stroke-width="0.9"/>
+    <text x="300" y="375" text-anchor="middle" font-family="sans-serif" font-size="7.5" letter-spacing="2.2" fill="#8C7160">ÓLEO ILUMINADOR</text>
+    <text x="300" y="402" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-style="italic" fill="#3B2921">Flor de Baunilha</text>
+    <text x="300" y="428" text-anchor="middle" font-family="sans-serif" font-size="7.5" letter-spacing="1.6" fill="#9E8473">120 ML • GLOW</text>
+  </g>
+</svg>

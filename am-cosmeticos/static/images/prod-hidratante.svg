@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF8F7"/>
+      <stop offset="100%" stop-color="#F2E2E3"/>
+    </linearGradient>
+    <linearGradient id="jar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F3D8DC"/>
+      <stop offset="35%" stop-color="#FFF7F8"/>
+      <stop offset="75%" stop-color="#EBC8CE"/>
+      <stop offset="100%" stop-color="#F6DFE3"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C8A280"/>
+      <stop offset="45%" stop-color="#FFF2E3"/>
+      <stop offset="85%" stop-color="#B98D68"/>
+      <stop offset="100%" stop-color="#D4B293"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-10%" width="140%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#5B3B42" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <path d="M125 520 V265 C125 155 205 90 300 90 C395 90 475 155 475 265 V520 Z" fill="#FBF2F3" opacity="0.72"/>
+  <path d="M105 516 Q300 498 495 516 L495 600 L105 600 Z" fill="#FFFDFB"/>
+
+  <!-- Delicate Cream Swirl Accent -->
+  <path d="M118 486 Q155 456 202 478 Q170 506 118 486 Z" fill="#FFFDFB" stroke="#EFE1E2" stroke-width="1.5"/>
+  <ellipse cx="458" cy="482" rx="28" ry="13" transform="rotate(-22 458 482)" fill="#EBBAC4" opacity="0.8"/>
+
+  <!-- Luxury Frosted Body Cream Jar -->
+  <g filter="url(#sh)">
+    <rect x="176" y="246" width="248" height="46" rx="14" fill="url(#lid)" stroke="#DFC3AC" stroke-width="1.2"/>
+    <path d="M168 292 H432 V458 C432 492 406 514 372 514 H228 C194 514 168 492 168 458 Z" fill="url(#jar)" stroke="#FFFFFF" stroke-width="2.5"/>
+    <rect x="208" y="330" width="184" height="126" rx="10" fill="#FFFDFB" fill-opacity="0.95" stroke="#C9A27E" stroke-width="1.2"/>
+    <text x="300" y="366" text-anchor="middle" font-family="Georgia, serif" font-size="24" letter-spacing="4.5" fill="#362429">A&amp;M</text>
+    <line x1="266" y1="376" x2="334" y2="376" stroke="#C9A27E" stroke-width="0.9"/>
+    <text x="300" y="394" text-anchor="middle" font-family="sans-serif" font-size="8" letter-spacing="2.4" fill="#8C7177">CREME HIDRATANTE</text>
+    <text x="300" y="420" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-style="italic" fill="#362429">Seda de Rosas &amp; Karité</text>
+    <text x="300" y="442" text-anchor="middle" font-family="sans-serif" font-size="7.5" letter-spacing="1.6" fill="#9D8389">250 G • TOQUE AVELUDADO</text>
+  </g>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF7F6"/>
+      <stop offset="100%" stop-color="#F2DFE1"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C8A27E"/>
+      <stop offset="50%" stop-color="#FFF2E3"/>
+      <stop offset="100%" stop-color="#BC916B"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-10%" width="140%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#5C3B43" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="285" r="235" fill="#FFFFFF" opacity="0.45"/>
+  <path d="M90 524 Q300 506 510 524 L510 600 L90 600 Z" fill="#FFFDFB"/>
+
+  <!-- Luxury Blush Rigid Gift Box -->
+  <g filter="url(#sh)">
+    <!-- Back Open Lid -->
+    <rect x="116" y="136" width="368" height="215" rx="18" fill="#F8ECEE" stroke="#E8D1D5" stroke-width="2"/>
+    <rect x="130" y="150" width="340" height="190" rx="12" fill="#FFFDFB"/>
+    <text x="300" y="196" text-anchor="middle" font-family="Georgia, serif" font-size="24" letter-spacing="6" fill="#3B292E">A&amp;M</text>
+    <text x="300" y="216" text-anchor="middle" font-family="sans-serif" font-size="8.5" letter-spacing="3" fill="#9A7E84">COSMÉTICOS • EDIÇÃO PRESENTE</text>
+
+    <!-- Inside Product 1: Body Splash -->
+    <rect x="174" y="228" width="26" height="26" rx="4" fill="url(#gold)"/>
+    <rect x="158" y="254" width="58" height="142" rx="12" fill="#E9B2BD" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="166" y="286" width="42" height="58" rx="4" fill="#FFFDFB"/>
+    <text x="187" y="318" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#3B292E">A&amp;M</text>
+
+    <!-- Inside Product 2: Mini Parfum -->
+    <circle cx="300" cy="248" r="16" fill="#FFFDFB" stroke="#DFC5B4" stroke-width="1.5"/>
+    <rect x="260" y="264" width="80" height="132" rx="14" fill="#F0C7D0" stroke="#FFFFFF" stroke-width="2"/>
+    <rect x="272" y="294" width="56" height="62" rx="5" fill="#FFFDFB"/>
+    <text x="300" y="328" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#3B292E">A&amp;M</text>
+
+    <!-- Inside Product 3: Hand Cream Tube -->
+    <rect x="395" y="242" width="26" height="20" rx="4" fill="url(#gold)"/>
+    <path d="M380 262 H436 L444 396 H372 Z" fill="#F6E5E7" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="408" y="328" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#3B292E">A&amp;M</text>
+
+    <!-- Front Box Base -->
+    <rect x="108" y="362" width="384" height="156" rx="16" fill="#F5E4E7" stroke="#E6CFD3" stroke-width="2"/>
+    <!-- Satin Dusty-Rose Ribbon -->
+    <rect x="282" y="362" width="36" height="156" fill="#C48590"/>
+    <rect x="108" y="424" width="384" height="28" fill="#C48590"/>
+    <!-- Delicate Satin Bow -->
+    <path d="M300 436 Q248 394 236 426 Q256 446 300 438 Z" fill="#B5737F"/>
+    <path d="M300 436 Q352 394 364 426 Q344 446 300 438 Z" fill="#B5737F"/>
+    <circle cx="300" cy="437" r="11" fill="#D59BA5"/>
+  </g>
+</svg>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A&amp;M Cosméticos — Body Splashes, Perfumes Acessíveis &amp; Autocuidado</title>
+  <meta name="description" content="Perfumaria delicada e luxo acessível. Body splashes envolventes, perfumes inspirados de alta fixação, hidratantes acetinados e kits presenteáveis." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <!-- Faixa Superior de Anúncios -->
+  <div class="announcement-bar" id="announcementBar">
+    Frete Grátis acima de R$ 149,90 &nbsp;•&nbsp; 5% OFF no Pix &nbsp;•&nbsp; Use o cupom BEMVINDO10
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#topo" class="brand-logo" aria-label="A&M Cosméticos">
+        <div class="brand-monogram">A&amp;M</div>
+        <div class="brand-text">
+          <strong>A&amp;M</strong>
+          <span>Cosméticos</span>
+        </div>
+      </a>
+
+      <div class="header-search">
+        <input type="search" id="globalSearch" placeholder="Busque por baunilha, body splash, perfume..." autocomplete="off" />
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </div>
+
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a href="#catalogo" onclick="filterByCategory('Todos')">Catálogo</a>
+        <a href="#catalogo" onclick="filterByCategory('Body Splash')">Body Splash</a>
+        <a href="#catalogo" onclick="filterByCategory('Perfumes')">Perfumes</a>
+        <a href="#catalogo" onclick="filterByCategory('Kits Presente')">Kits</a>
+        <button class="nav-link-btn" onclick="openQuizModal()">Quiz Olfativo</button>
+        <button class="nav-link-btn" onclick="openTrackModal()">Rastrear Pedido</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" onclick="openWishlistModal()" title="Favoritos" aria-label="Favoritos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="dot-badge" id="wishBadge">0</span>
+        </button>
+        <a href="/admin" class="icon-btn" title="Painel da Empresa" aria-label="Painel Administrativo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+        </a>
+        <button class="icon-btn cart-btn" onclick="openCart()" aria-label="Abrir sacola">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Sacola</span>
+          <span class="count-badge" id="cartBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="topo">
+    <!-- Hero Editorial -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-card">
+          <img src="/static/images/hero-banner.svg" alt="Coleção A&M Cosméticos" class="hero-art" id="heroImage" />
+          <div class="hero-veil"></div>
+          <div class="hero-content">
+            <span class="eyebrow-pill" id="heroBadge">✦ Coleção Assinatura A&amp;M</span>
+            <h1 id="heroTitle">Sua pele perfumada com <em>delicadeza</em> o dia inteiro</h1>
+            <p id="heroSubtitle">Body splashes envolventes, perfumes inspirados de alta fixação e hidratantes acetinados com preços acessíveis e entrega rápida para todo o Brasil.</p>
+            <div class="hero-ctas">
+              <a href="#catalogo" class="btn btn-primary">Explorar Coleção</a>
+              <button class="btn btn-outline" onclick="openQuizModal()">✦ Descobrir Meu Cheiro Ideal</button>
+            </div>
+            <div class="hero-metrics">
+              <div class="hero-metric">
+                <strong>A partir de R$ 29,90</strong>
+                <span>Luxo acessível no varejo</span>
+              </div>
+              <div class="hero-metric">
+                <strong>5% OFF no Pix</strong>
+                <span>Aprovação imediata</span>
+              </div>
+              <div class="hero-metric">
+                <strong>4,9 ★ Avaliações</strong>
+                <span>Fixação elogiada</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Faixa de Diferenciais -->
+    <section class="trust-strip">
+      <div class="container">
+        <div class="trust-grid">
+          <div class="trust-card">
+            <div class="trust-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div>
+              <h3>5% OFF no Pix</h3>
+              <p>Ou até 3x sem juros no cartão</p>
+            </div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </div>
+            <div>
+              <h3>Frete Grátis</h3>
+              <p id="trustFreeShipping">Em compras acima de R$ 149,90</p>
+            </div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            </div>
+            <div>
+              <h3>Pagamento Seguro</h3>
+              <p>Checkout integrado Mercado Pago</p>
+            </div>
+          </div>
+          <div class="trust-card">
+            <div class="trust-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7Z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/></svg>
+            </div>
+            <div>
+              <h3>Embalagem com Carinho</h3>
+              <p>Perfumada e pronta para presente</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categorias -->
+    <section class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Nossas Linhas</span>
+            <h2 class="section-title">Escolha por Categoria</h2>
+          </div>
+        </div>
+        <div class="categories-grid">
+          <button class="category-card" onclick="filterByCategory('Body Splash', true)">
+            <div class="category-thumb"><img src="/static/images/prod-frutas-vermelhas.svg" alt="Body Splash" /></div>
+            <div class="category-body">
+              <div><strong>Body Splash</strong><span>Brumas leves a partir de R$ 29,90</span></div>
+              <span class="category-arrow">→</span>
+            </div>
+          </button>
+          <button class="category-card" onclick="filterByCategory('Perfumes', true)">
+            <div class="category-thumb"><img src="/static/images/prod-flor-cerejeira.svg" alt="Perfumes" /></div>
+            <div class="category-body">
+              <div><strong>Perfumes</strong><span>Eau de Parfum de alta fixação</span></div>
+              <span class="category-arrow">→</span>
+            </div>
+          </button>
+          <button class="category-card" onclick="filterByCategory('Hidratantes', true)">
+            <div class="category-thumb"><img src="/static/images/prod-hidratante.svg" alt="Hidratantes" /></div>
+            <div class="category-body">
+              <div><strong>Hidratantes</strong><span>Pele macia e glow acetinado</span></div>
+              <span class="category-arrow">→</span>
+            </div>
+          </button>
+          <button class="category-card" onclick="filterByCategory('Kits Presente', true)">
+            <div class="category-thumb"><img src="/static/images/prod-kit-presente.svg" alt="Kits Presente" /></div>
+            <div class="category-body">
+              <div><strong>Kits Presente</strong><span>Combos com super economia</span></div>
+              <span class="category-arrow">→</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo Completo -->
+    <section class="section section-tinted" id="catalogo">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Vitrine A&amp;M Cosméticos</span>
+            <h2 class="section-title">Nossas Fragrâncias &amp; Cosméticos</h2>
+            <p class="section-sub">Clique em qualquer frasco para explorar a pirâmide olfativa completa, fixação e avaliações reais.</p>
+          </div>
+          <span class="results-meta" id="resultsCount">Carregando catálogo...</span>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-row">
+            <div class="pills-group" id="categoryPills">
+              <button class="filter-pill active" data-cat="Todos">Todos</button>
+              <button class="filter-pill" data-cat="Body Splash">Body Splash</button>
+              <button class="filter-pill" data-cat="Perfumes">Perfumes</button>
+              <button class="filter-pill" data-cat="Hidratantes">Hidratantes</button>
+              <button class="filter-pill" data-cat="Kits Presente">Kits Presente</button>
+            </div>
+            <div class="filter-selects">
+              <select id="familyFilter" class="filter-select" aria-label="Família Olfativa">
+                <option value="Todas">Família Olfativa: Todas</option>
+                <option value="Gourmand">Gourmand / Doce</option>
+                <option value="Floral">Floral Delicado</option>
+                <option value="Frutal">Frutal Alegre</option>
+                <option value="Fresco">Fresco / Limpo</option>
+                <option value="Amadeirado">Amadeirado Chic</option>
+              </select>
+              <select id="priceFilter" class="filter-select" aria-label="Faixa de Preço">
+                <option value="">Preço: Todos</option>
+                <option value="40">Até R$ 40,00</option>
+                <option value="70">Até R$ 70,00</option>
+                <option value="100">Até R$ 100,00</option>
+              </select>
+              <select id="sortFilter" class="filter-select" aria-label="Ordenar por">
+                <option value="bestsellers">Mais Vendidos</option>
+                <option value="price_asc">Menor Preço</option>
+                <option value="price_desc">Maior Preço</option>
+                <option value="rating">Melhor Avaliados</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="products-grid" id="productsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Banner Quiz Olfativo -->
+    <section class="section">
+      <div class="container">
+        <div class="quiz-banner">
+          <div>
+            <span class="section-kicker">Consultoria Personalizada</span>
+            <h2 class="section-title">Em dúvida de qual cheiro escolher pela tela?</h2>
+            <p class="section-sub" style="margin-bottom: 22px;">Responda 4 perguntas rápidas e nosso consultor olfativo encontra o Body Splash ou Perfume da A&amp;M Cosméticos que mais combina com a sua personalidade.</p>
+            <button class="btn btn-primary" onclick="openQuizModal()">✦ Fazer Quiz Olfativo Agora</button>
+          </div>
+          <div class="quiz-features">
+            <div class="quiz-chip-card">
+              <strong>Notas Doces</strong>
+              <span>Baunilha, chantilly, pralinê e aconchego</span>
+            </div>
+            <div class="quiz-chip-card">
+              <strong>Florais Românticos</strong>
+              <span>Cerejeira, peônia e rosa damascena</span>
+            </div>
+            <div class="quiz-chip-card">
+              <strong>Fresco &amp; Limpo</strong>
+              <span>Sensação leve de pós-banho o dia todo</span>
+            </div>
+            <div class="quiz-chip-card">
+              <strong>Marcante &amp; Chic</strong>
+              <span>Âmbar quente e madeiras nobres</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sobre a Marca -->
+    <section class="section section-tinted" id="sobre">
+      <div class="container">
+        <div class="story-grid">
+          <div class="story-visual">
+            <img src="/static/images/prod-kit-presente.svg" alt="Essência A&M Cosméticos" />
+          </div>
+          <div>
+            <span class="section-kicker">Nossa História</span>
+            <h2 class="section-title">A&amp;M Cosméticos: delicadeza que cabe no seu dia a dia</h2>
+            <p class="section-sub" style="margin-top: 14px;">Acreditamos que se sentir perfumada, confiante e cuidada não precisa custar uma fortuna. Cada fragrância da A&amp;M é selecionada com foco em **alta fixação**, **notas equilibradas** e **preço justo** — embalada com todo carinho para transformar o momento de abrir sua caixinha em um ritual de autocuidado.</p>
+            <div class="story-pillars">
+              <div class="pillar">
+                <strong>Essências Selecionadas</strong>
+                <p>Perfis inspirados nas fragrâncias mais desejadas do mundo.</p>
+              </div>
+              <div class="pillar">
+                <strong>Preço Justo de Verdade</strong>
+                <p>Body splashes a partir de R$ 29,90 para usar sem economizar.</p>
+              </div>
+              <div class="pillar">
+                <strong>Rastreio Transparente</strong>
+                <p>Acompanhe cada etapa do seu pedido direto no site.</p>
+              </div>
+              <div class="pillar">
+                <strong>Atendimento Humano</strong>
+                <p>Suporte rápido e carinhoso pelo WhatsApp sempre que precisar.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Avaliações -->
+    <section class="section" id="avaliacoes">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Quem Usa, Ama</span>
+            <h2 class="section-title">Avaliações das Clientes A&amp;M</h2>
+          </div>
+        </div>
+        <div class="reviews-grid" id="featuredReviews"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-tinted" id="duvidas">
+      <div class="container">
+        <div class="section-header" style="justify-content: center; text-align: center;">
+          <div>
+            <span class="section-kicker">Tire suas Dúvidas</span>
+            <h2 class="section-title">Perguntas Frequentes</h2>
+          </div>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Qual a diferença entre Body Splash e Eau de Parfum?</summary>
+            <p>O Body Splash tem fragrância leve e refrescante (duração média de 4h a 7h), perfeito para borrifar generosamente após o banho e reaplicar ao longo do dia. Já o Eau de Parfum possui maior concentração de essência, entregando fixação intensa de 8h a 12h.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Como funciona o pagamento e o desconto no Pix?</summary>
+            <p>Nosso checkout é integrado com o Mercado Pago: você pode pagar via Pix com 5% de desconto automático (QR Code e Copia e Cola na hora) ou parcelar no Cartão de Crédito em até 3x sem juros.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Qual o prazo de envio e como acompanho meu pedido?</summary>
+            <p>Após a confirmação do pagamento, separamos e embalamos seu pedido com carinho em até 1 dia útil. Você pode acompanhar todas as etapas e o código de rastreio clicando em "Rastrear Pedido" no topo do site.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Posso trocar ou devolver caso aconteça algum imprevisto?</summary>
+            <p>Sim! Seguimos integralmente o Código de Defesa do Consumidor: você tem até 7 dias corridos após o recebimento para solicitar troca ou devolução de produtos lacrados, além de garantia total contra avarias no transporte.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clube VIP Newsletter -->
+    <section class="section">
+      <div class="container">
+        <div class="newsletter-box">
+          <div>
+            <span class="section-kicker" style="color: #E5C1B0;">Clube VIP A&amp;M</span>
+            <h2>Ganhe 10% OFF na sua primeira compra</h2>
+            <p>Cadastre-se para receber lançamentos de body splashes, kits exclusivos e cupons secretos antes de todo mundo.</p>
+          </div>
+          <form class="newsletter-form" id="newsletterForm">
+            <input type="text" id="nlName" placeholder="Seu nome" required />
+            <input type="tel" id="nlWhats" placeholder="WhatsApp (opcional)" />
+            <input type="email" id="nlEmail" class="full" placeholder="Seu melhor e-mail" required />
+            <button type="submit" class="btn btn-primary full">Quero Meu Cupom de 10% OFF</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand-logo" style="margin-bottom: 14px;">
+            <div class="brand-monogram">A&amp;M</div>
+            <div class="brand-text"><strong>A&amp;M</strong><span>Cosméticos</span></div>
+          </div>
+          <p style="font-size: 0.84rem; color: var(--ink-soft); margin: 0;">Perfumaria delicada, body splashes e cosméticos de luxo acessível feitos para deixar sua rotina mais cheirosa e especial.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Categorias</h4>
+          <ul>
+            <li><a href="#catalogo" onclick="filterByCategory('Body Splash')">Body Splashes</a></li>
+            <li><a href="#catalogo" onclick="filterByCategory('Perfumes')">Perfumes Eau de Parfum</a></li>
+            <li><a href="#catalogo" onclick="filterByCategory('Hidratantes')">Hidratantes &amp; Óleos</a></li>
+            <li><a href="#catalogo" onclick="filterByCategory('Kits Presente')">Kits Presenteáveis</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Ajuda &amp; Conta</h4>
+          <ul>
+            <li><a href="javascript:void(0)" onclick="openTrackModal()">Rastrear Meu Pedido</a></li>
+            <li><a href="javascript:void(0)" onclick="openQuizModal()">Quiz Olfativo</a></li>
+            <li><a href="#duvidas">Trocas e Perguntas Frequentes</a></li>
+            <li><a href="/admin">Painel Administrativo</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Atendimento &amp; Pagamento</h4>
+          <ul>
+            <li id="footerEmail">contato@amcosmeticos.com.br</li>
+            <li id="footerInsta">@amcosmeticos.oficial</li>
+            <li>Seg a Sáb • 09h às 19h</li>
+          </ul>
+          <div class="pay-badges">
+            <span class="pay-badge">Pix 5% OFF</span>
+            <span class="pay-badge">Mercado Pago</span>
+            <span class="pay-badge">Visa / Master</span>
+            <span class="pay-badge">Correios</span>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 A&amp;M Cosméticos. Todos os direitos reservados.</span>
+        <span>Compra 100% segura • Ambiente protegido</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botão Flutuante WhatsApp -->
+  <a href="#" id="whatsappFloat" target="_blank" rel="noopener" class="whatsapp-float" aria-label="Atendimento via WhatsApp">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.1.55 4.16 1.59 5.97L0 24l6.25-1.64a11.9 11.9 0 0 0 5.81 1.48h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.5-8.41ZM12.06 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.71.97.99-3.61-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 7c0 5.47-4.45 9.86-9.91 9.86Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>
+    <span>Atendimento</span>
+  </a>
+
+  <!-- Backdrop -->
+  <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
+
+  <!-- Sacola Lateral (Cart Drawer) -->
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Sacola de compras">
+    <div class="drawer-header">
+      <h3>Sua Sacola</h3>
+      <button class="close-btn" onclick="closeCart()">×</button>
+    </div>
+    <div class="free-shipping-bar" id="freeShippingBar"></div>
+    <div class="drawer-body" id="cartItems"></div>
+    <div class="drawer-footer">
+      <div class="coupon-row">
+        <input type="text" id="cartCouponInput" placeholder="Cupom (ex.: BEMVINDO10)" />
+        <button class="btn btn-soft btn-sm" onclick="applyCartCoupon()">Aplicar</button>
+      </div>
+      <div id="cartCouponMsg" style="font-size: 0.76rem; margin-bottom: 10px;"></div>
+      <div id="cartTotals"></div>
+      <button class="btn btn-primary btn-block" id="btnStartCheckout" onclick="openCheckout()" style="margin-top: 12px;">Finalizar Compra</button>
+    </div>
+  </aside>
+
+  <!-- Modal Detalhes do Produto -->
+  <div class="modal" id="productModal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3 id="pmTitle">Detalhes da Fragrância</h3>
+        <button class="close-btn" onclick="closeModal('productModal')">×</button>
+      </div>
+      <div class="modal-body" id="productModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Quiz Olfativo -->
+  <div class="modal" id="quizModal">
+    <div class="modal-card narrow">
+      <div class="modal-top">
+        <h3>✦ Descubra sua Fragrância Ideal</h3>
+        <button class="close-btn" onclick="closeModal('quizModal')">×</button>
+      </div>
+      <div class="modal-body" id="quizModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Checkout Completo -->
+  <div class="modal" id="checkoutModal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>Finalizar Pedido — A&amp;M Cosméticos</h3>
+        <button class="close-btn" onclick="closeModal('checkoutModal')">×</button>
+      </div>
+      <div class="modal-body" id="checkoutModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Rastrear Pedido -->
+  <div class="modal" id="trackModal">
+    <div class="modal-card narrow">
+      <div class="modal-top">
+        <h3>Rastrear Meu Pedido</h3>
+        <button class="close-btn" onclick="closeModal('trackModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top: 0; font-size: 0.88rem; color: var(--ink-soft);">Digite o código do pedido (ex.: <strong>AM-2026-1001</strong>) ou o e-mail usado na compra.</p>
+        <div style="display: flex; gap: 10px; margin-bottom: 18px;">
+          <input type="text" id="trackInput" placeholder="Ex.: AM-2026-1001 ou seu e-mail" style="flex:1; padding:11px 16px; border-radius:999px; border:1px solid var(--border-strong);" />
+          <button class="btn btn-primary btn-sm" onclick="trackOrder()">Buscar</button>
+        </div>
+        <div id="trackResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Favoritos -->
+  <div class="modal" id="wishlistModal">
+    <div class="modal-card narrow">
+      <div class="modal-top">
+        <h3>Meus Favoritos</h3>
+        <button class="close-btn" onclick="closeModal('wishlistModal')">×</button>
+      </div>
+      <div class="modal-body" id="wishlistBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/js/store.js"></script>
+</body>
+</html>

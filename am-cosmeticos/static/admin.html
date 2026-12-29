@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel da Empresa — A&amp;M Cosméticos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/admin.css" />
+</head>
+<body>
+  <!-- Tela de Login -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="mono">A&amp;M</div>
+        <h1>A&amp;M Cosméticos</h1>
+        <p>Painel de Gestão da Empresa</p>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label>E-mail do Administrador</label>
+          <input type="email" id="loginEmail" value="admin@amcosmeticos.com.br" required />
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input type="password" id="loginPassword" placeholder="Digite sua senha" required />
+        </div>
+        <div id="loginError" style="color:var(--danger); font-size:0.8rem; margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Entrar no Painel</button>
+      </form>
+      <div style="margin-top:18px; padding:12px; border-radius:12px; background:var(--bg); font-size:0.77rem; color:var(--ink-soft); text-align:center;">
+        Acesso inicial padrão:<br/>
+        <strong>admin@amcosmeticos.com.br</strong> • senha: <strong>amcosmeticos2026</strong><br/>
+        <span style="color:var(--ink-muted);">(Você pode alterar a senha em Configurações)</span>
+      </div>
+      <div style="text-align:center; margin-top:14px;">
+        <a href="/" style="font-size:0.82rem; color:var(--rose-dark); font-weight:600;">← Voltar para a Loja Virtual</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Painel Principal -->
+  <div class="admin-shell hidden" id="adminShell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="mono">A&amp;M</div>
+        <div>
+          <strong>A&amp;M</strong>
+          <span>Gestão da Empresa</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">✦ Visão Geral</button>
+        <button class="nav-item" data-tab="orders" onclick="switchTab('orders')">📦 Pedidos &amp; Entregas</button>
+        <button class="nav-item" data-tab="products" onclick="switchTab('products')">🌸 Produtos &amp; Estoque</button>
+        <button class="nav-item" data-tab="coupons" onclick="switchTab('coupons')">🏷️ Cupons &amp; Ofertas</button>
+        <button class="nav-item" data-tab="marketing" onclick="switchTab('marketing')">💌 Avaliações &amp; Clube VIP</button>
+        <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">⚙️ Loja &amp; Mercado Pago</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" target="_blank" class="btn btn-soft btn-sm">Ver Loja Virtual ↗</a>
+        <button class="btn btn-outline btn-sm" onclick="logout()">Sair do Painel</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard">
+        <div class="topbar">
+          <div>
+            <h2>Visão Geral da A&amp;M Cosméticos</h2>
+            <p id="welcomeUser">Acompanhe vendas, pedidos e estoque em tempo real.</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-outline" onclick="loadDashboard()">Atualizar</button>
+            <button class="btn btn-primary" onclick="switchTab('products'); openProductModal();">+ Novo Produto</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="panel-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Últimos Pedidos</h3>
+              <button class="btn btn-soft btn-sm" onclick="switchTab('orders')">Ver Todos</button>
+            </div>
+            <div class="table-wrap" id="dashRecentOrders"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Vendas por Categoria</h3></div>
+            <div id="dashCategoryChart"></div>
+            <div style="margin-top:22px; padding-top:16px; border-top:1px solid var(--border);">
+              <h4 style="font-family:var(--font-serif); font-size:1.2rem; margin:0 0 10px;">Alertas de Estoque</h4>
+              <div id="dashLowStock"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ORDERS -->
+      <section id="tab-orders" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>Pedidos &amp; Entregas</h2>
+            <p>Acompanhe pagamentos, atualize status e adicione códigos de rastreio.</p>
+          </div>
+          <select id="orderStatusFilter" onchange="loadOrders()" style="padding:10px 14px; border-radius:999px; border:1px solid #DFCEC9; font-size:0.84rem;">
+            <option value="todos">Todos os Status</option>
+            <option value="recebido">Recebido</option>
+            <option value="preparando">Em Preparação</option>
+            <option value="enviado">Enviado</option>
+            <option value="entregue">Entregue</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="table-wrap" id="ordersTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB: PRODUCTS -->
+      <section id="tab-products" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>Produtos &amp; Estoque</h2>
+            <p>Cadastre body splashes, perfumes, fotos, pirâmide olfativa e acompanhe sua margem de lucro.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openProductModal()">+ Cadastrar Novo Produto</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap" id="productsTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB: COUPONS -->
+      <section id="tab-coupons" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>Cupons &amp; Campanhas</h2>
+            <p>Crie códigos promocionais para atrair primeiras compras e aumentar o ticket médio.</p>
+          </div>
+        </div>
+        <div class="panel-grid">
+          <div class="card">
+            <div class="card-header"><h3>Cupons Ativos e Cadastrados</h3></div>
+            <div class="table-wrap" id="couponsTableWrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Criar Novo Cupom</h3></div>
+            <form id="couponForm" onsubmit="createCoupon(event)">
+              <div class="field"><label>Código do Cupom *</label><input type="text" id="cpCode" placeholder="Ex.: VERAO15" style="text-transform:uppercase;" required /></div>
+              <div class="field"><label>Descrição</label><input type="text" id="cpDesc" placeholder="15% OFF na linha Body Splash" /></div>
+              <div class="grid-2">
+                <div class="field">
+                  <label>Tipo</label>
+                  <select id="cpType">
+                    <option value="percent">Percentual (%)</option>
+                    <option value="fixed">Valor Fixo (R$)</option>
+                  </select>
+                </div>
+                <div class="field"><label>Valor *</label><input type="number" step="0.01" id="cpVal" value="10" required /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Pedido Mínimo (R$)</label><input type="number" step="0.01" id="cpMin" value="50" /></div>
+                <div class="field"><label>Limite de Usos (0 = ilimitado)</label><input type="number" id="cpMax" value="0" /></div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Criar Cupom</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MARKETING / REVIEWS / NEWSLETTER -->
+      <section id="tab-marketing" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>Avaliações &amp; Clube VIP</h2>
+            <p>Modere depoimentos de clientes e exporte seus contatos para campanhas no WhatsApp e e-mail.</p>
+          </div>
+          <button class="btn btn-primary" onclick="exportNewsletter()">Exportar Contatos (CSV)</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Avaliações de Produtos</h3></div>
+          <div class="table-wrap" id="reviewsTableWrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Inscritas no Clube VIP A&amp;M</h3></div>
+          <div class="table-wrap" id="newsletterTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS & MERCADO PAGO -->
+      <section id="tab-settings" class="hidden">
+        <div class="topbar">
+          <div>
+            <h2>Configurações da Loja &amp; Mercado Pago</h2>
+            <p>Configure WhatsApp, frete grátis, desconto no Pix e ative pagamentos reais sem editar código.</p>
+          </div>
+        </div>
+        <form id="settingsForm" onsubmit="saveSettings(event)">
+          <div class="card">
+            <div class="card-header"><h3>Identidade &amp; Contato da Empresa</h3></div>
+            <div class="grid-2">
+              <div class="field"><label>Nome da Loja</label><input type="text" id="stStoreName" /></div>
+              <div class="field"><label>WhatsApp da Loja (com 55 + DDD)</label><input type="text" id="stWhatsapp" placeholder="5511999999999" /></div>
+              <div class="field"><label>Instagram</label><input type="text" id="stInstagram" /></div>
+              <div class="field"><label>E-mail de Atendimento</label><input type="email" id="stEmail" /></div>
+            </div>
+            <div class="field"><label>Faixa de Anúncio no Topo do Site</label><input type="text" id="stAnnouncement" /></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Regras Comerciais &amp; Frete</h3></div>
+            <div class="grid-3">
+              <div class="field"><label>Frete Grátis a partir de (R$)</label><input type="number" step="0.01" id="stFreeShip" /></div>
+              <div class="field"><label>Desconto no Pix (%)</label><input type="number" step="0.5" id="stPixPct" /></div>
+              <div class="field"><label>Parcelas sem juros no Cartão</label><input type="number" id="stMaxInst" min="1" max="12" /></div>
+              <div class="field"><label>CEP de Origem (seu estoque)</label><input type="text" id="stOriginCep" /></div>
+              <div class="field"><label>Cidade p/ Entrega Expressa (Motoboy)</label><input type="text" id="stLocalCity" /></div>
+              <div class="field"><label>Taxa Motoboy Local (R$)</label><input type="number" step="0.01" id="stLocalFee" /></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Integração de Pagamentos — Mercado Pago</h3></div>
+            <p style="font-size:0.83rem; color:var(--ink-soft); margin-top:0;">
+              Em <strong>Modo Demonstração</strong> você testa toda a loja sem precisar de conta. Para receber dinheiro real (Pix automático + Cartão), crie sua aplicação no <em>Mercado Pago Developers</em>, cole seu Access Token abaixo e mude o modo para <strong>Produção Real</strong>.
+            </p>
+            <div class="grid-3">
+              <div class="field">
+                <label>Modo de Operação</label>
+                <select id="stMpMode">
+                  <option value="demo">Demonstração / Teste Local</option>
+                  <option value="sandbox">Mercado Pago Sandbox (Testes)</option>
+                  <option value="production">Mercado Pago Produção (Real)</option>
+                </select>
+              </div>
+              <div class="field"><label>Mercado Pago Access Token</label><input type="password" id="stMpToken" placeholder="APP_USR-..." /></div>
+              <div class="field"><label>Mercado Pago Public Key</label><input type="text" id="stMpPublic" placeholder="APP_USR-..." /></div>
+              <div class="field"><label>Chave Pix (Fallback/Demo)</label><input type="text" id="stPixKey" /></div>
+              <div class="field"><label>Nome Beneficiário Pix</label><input type="text" id="stPixName" /></div>
+              <div class="field"><label>Cidade Beneficiário Pix</label><input type="text" id="stPixCity" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Salvar Todas as Configurações</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-header"><h3>Segurança — Alterar Senha do Painel</h3></div>
+          <form onsubmit="changePassword(event)" class="grid-3" style="align-items:end;">
+            <div class="field"><label>Senha Atual</label><input type="password" id="pwCur" required /></div>
+            <div class="field"><label>Nova Senha (mín. 6 caracteres)</label><input type="password" id="pwNew" required /></div>
+            <div class="field"><button type="submit" class="btn btn-outline">Atualizar Senha</button></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Produto -->
+  <div class="modal-backdrop" id="productModalBackdrop">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 id="prodModalTitle">Cadastrar Produto</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAdminModal('productModalBackdrop')">Fechar ×</button>
+      </div>
+      <form id="productForm" onsubmit="saveProduct(event)">
+        <input type="hidden" id="pfId" />
+        <div class="grid-2">
+          <div class="field"><label>Nome do Produto *</label><input type="text" id="pfName" required /></div>
+          <div class="field">
+            <label>Categoria *</label>
+            <select id="pfCategory">
+              <option value="Body Splash">Body Splash</option>
+              <option value="Perfumes">Perfumes</option>
+              <option value="Hidratantes">Hidratantes</option>
+              <option value="Kits Presente">Kits Presente</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Preço de Venda (R$) *</label><input type="number" step="0.01" id="pfPrice" required /></div>
+          <div class="field"><label>Preço "De" Riscado (R$)</label><input type="number" step="0.01" id="pfCompare" value="0" /></div>
+          <div class="field"><label>Preço de Custo (R$)</label><input type="number" step="0.01" id="pfCost" value="0" /></div>
+          <div class="field"><label>Estoque (un.) *</label><input type="number" id="pfStock" value="20" required /></div>
+          <div class="field"><label>Volume / Peso</label><input type="text" id="pfVolume" value="200ml" /></div>
+          <div class="field"><label>Selo Destaque (opcional)</label><input type="text" id="pfBadge" placeholder="Ex.: Mais Vendido" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Família Olfativa</label>
+            <select id="pfFamily">
+              <option value="Gourmand">Gourmand</option>
+              <option value="Floral">Floral</option>
+              <option value="Frutal">Frutal</option>
+              <option value="Fresco">Fresco</option>
+              <option value="Amadeirado">Amadeirado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Intensidade</label>
+            <select id="pfIntensity">
+              <option value="Suave">Suave</option>
+              <option value="Moderada">Moderada</option>
+              <option value="Marcante">Marcante</option>
+            </select>
+          </div>
+          <div class="field"><label>Fixação Estimada</label><input type="text" id="pfFixation" value="6h a 8h" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Ocasião</label><input type="text" id="pfOccasion" value="Dia a dia" /></div>
+          <div class="field"><label>Referência / Perfil Olfativo</label><input type="text" id="pfInspired" placeholder="Ex.: Para quem gosta de notas de baunilha..." /></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Notas de Topo</label><input type="text" id="pfTop" /></div>
+          <div class="field"><label>Notas de Coração</label><input type="text" id="pfHeart" /></div>
+          <div class="field"><label>Notas de Fundo</label><input type="text" id="pfBase" /></div>
+        </div>
+        <div class="field"><label>Descrição Completa</label><textarea id="pfDesc" rows="3"></textarea></div>
+        <div class="grid-2" style="align-items:end;">
+          <div class="field">
+            <label>URL da Foto ou Arte</label>
+            <input type="text" id="pfImage" value="/static/images/prod-baunilha.svg" />
+          </div>
+          <div class="field">
+            <label>Enviar Foto do Computador (PNG/JPG/WEBP)</label>
+            <input type="file" id="pfFile" accept="image/*" onchange="uploadProductImage(this)" />
+          </div>
+        </div>
+        <div style="display:flex; gap:18px; margin:8px 0 18px; font-size:0.84rem;">
+          <label><input type="checkbox" id="pfActive" checked /> Produto visível na loja</label>
+          <label><input type="checkbox" id="pfFeatured" /> Destacar na vitrine</label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Salvar Produto</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Gerenciar Pedido -->
+  <div class="modal-backdrop" id="orderModalBackdrop">
+    <div class="modal-box" id="orderModalContent"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>
